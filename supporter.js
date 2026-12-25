@@ -160,6 +160,12 @@
       source.rel = "noopener noreferrer";
       source.textContent = "Kontrollera spelartruppen hos Stoke City";
       body.append(source);
+      const register = document.createElement("a");
+      register.href = "https://www.footballsquads.co.uk/eng/2026-2027/flcham/stoke.htm";
+      register.target = "_blank";
+      register.rel = "noopener noreferrer";
+      register.textContent = "Födelsedata och tidigare klubb · FootballSquads";
+      body.append(register);
       dialog.showModal();
     };
     squad.addEventListener("click", event => {
