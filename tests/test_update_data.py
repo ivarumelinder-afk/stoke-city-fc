@@ -32,11 +32,19 @@ class MatchDataTests(unittest.TestCase):
         self.assertLess(form.index("V</span>"), form.index("O</span>"))
         self.assertLess(form.index("O</span>"), form.index("F</span>"))
 
+    def test_kickoff_is_converted_to_swedish_time(self):
+        self.assertEqual(update_data.swedish_kickoff("2026-12-26", "15:00"), "16:00")
+        self.assertEqual(update_data.swedish_kickoff("2027-07-26", "19:45"), "20:45")
+
+    def test_missing_kickoff_is_not_guessed(self):
+        self.assertEqual(update_data.swedish_kickoff("2026-12-26", ""), "Tid ej bekräftad")
+
     def test_future_stoke_fixture_is_included(self):
         left, right, count = update_data.build_fixtures(self.matches, self.today)
         self.assertEqual(count, 1)
         self.assertIn("Wrexham", left + right)
         self.assertIn("Hemma", left + right)
+        self.assertIn("16:00 svensk tid", left + right)
 
 
 if __name__ == "__main__":
