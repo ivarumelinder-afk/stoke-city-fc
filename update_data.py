@@ -248,10 +248,11 @@ def build_fixtures(matches, today):
         d = date.fromisoformat(match["date"])
         date_text = f"{d.day} {MONTHS[d.month - 1]} {d.year}"
         time_text = swedish_kickoff(match["date"], match.get("time", ""))
+        time_label = time_text if time_text == "Tid ej bekräftad" else time_text + " svensk tid"
         home, away = clean_name(match["team1"]), clean_name(match["team2"])
         venue = "Hemma" if is_stoke_team(match["team1"]) else "Borta"
         article = (
-            f'<article class="fixture"><div class="date">{date_text}<small>{time_text} svensk tid</small></div>'
+            f'<article class="fixture"><div class="date">{date_text}<small>{time_label}</small></div>'
             f'<div class="teams"><div>{home}</div><div>{away}</div></div><div class="venue">{venue}</div></article>'
         )
         (left if d <= date(2027, 2, 6) else right).append(article)
@@ -261,7 +262,7 @@ def build_fixtures(matches, today):
 
 
 def main():
-    today = datetime.now(ZoneInfo("Europe/Stockholm")).date()
+    today = datetime.now(ZoneInfo("Europe/London")).date()
     standings = fetch_standings()
     payload = fetch_fixtures()
     matches = payload.get("matches", [])
