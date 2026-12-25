@@ -278,7 +278,7 @@ def main():
     document = replace_block(document, "FIXTURES-RIGHT", right_html)
     document = replace_block(document, "RESULT", result_html)
     document = replace_block(document, "FORM", form_html)
-    document = re.sub,
+    document = re.sub(
         r'(<div class="stats">).*?(</div></div></section>)',
         lambda m: m.group(1) + stats_html + m.group(2),
         document, count=1, flags=re.S
