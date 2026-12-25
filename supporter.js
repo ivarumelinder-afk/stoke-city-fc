@@ -3,10 +3,10 @@
   const $ = (selector, root=document) => root.querySelector(selector);
   const $$ = (selector, root=document) => Array.from(root.querySelectorAll(selector));
 
-  function londonTimestamp(year, month, day, hour, minute) {
+  function swedishTimestamp(year, month, day, hour, minute) {
     const utcGuess = Date.UTC(year, month, day, hour, minute);
     const parts = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Europe/London", year:"numeric", month:"2-digit", day:"2-digit",
+      timeZone: "Europe/Stockholm", year:"numeric", month:"2-digit", day:"2-digit",
       hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23"
     }).formatToParts(new Date(utcGuess));
     const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
@@ -27,7 +27,7 @@
       if (!match || !time || teams.length < 2) return null;
       const month = monthMap[match[2].toLowerCase()];
       if (month === undefined) return null;
-      const timestamp = londonTimestamp(+match[3], month, +match[1], +time[1], +time[2]);
+      const timestamp = swedishTimestamp(+match[3], month, +match[1], +time[1], +time[2]);
       return {card, timestamp, home:teams[0], away:teams[1], date:dateText, time:timeText};
     }).filter(Boolean).filter(match => match.timestamp > now).sort((a,b) => a.timestamp-b.timestamp)[0] || null;
   }
@@ -117,6 +117,74 @@
     apply();
   }
 
-  document.addEventListener("DOMContentLoaded",() => {renderNextMatch();setupTable();});
+  
+  const PLAYER_FACTS = {"Viktor Johansson":["1998-09-14","Stockholm","Rotherham United"],"Ben Johnson":["2000-01-24","Waltham Forest","Ipswich Town"],"Aaron Cresswell":["1989-12-15","Liverpool","West Ham United"],"Ben Pearson":["1995-01-04","Oldham","Bournemouth"],"Luke Graham":["2004-02-11","Perth","Dundee"],"Svante Ingelsson":["1998-06-14","Kalmar","Sheffield Wednesday"],"Jack McGlynn":["2003-07-07","Middle Village","Houston Dynamo"],"Ethan Galbraith":["2001-05-11","Belfast","Swansea City"],"Róbert Boženík":["1999-11-18","Terchová","Boavista"],"Bae Jun-Ho":["2003-08-21","Daegu","Daejeon Hana Citizen"],"Lamine Cissé":["2003-02-15","Créteil","Bastia"],"Justin Devenny":["2003-10-11","Irvine","Crystal Palace"],"Ato Ampah":["2006-04-22","Accra","Chelsea"],"George Hirst":["1999-02-15","Sheffield","Ipswich Town"],"Ben Wilmot":["1999-11-04","Stevenage","Watford"],"Eric Bocat":["1999-07-16","Paris","Sint-Truiden"],"Bosun Lawal":["2003-05-30","Dublin","Celtic"],"Tomáš Rigo":["2002-07-03","Poprad","Baník Ostrava"],"Sam Gallagher":["1995-09-15","Crediton","Blackburn Rovers"],"Luca Bombino":["2006-07-10","Saugus","San Diego FC"],"Junior Tchamadeu":["2003-12-22","Redbridge","Colchester United"],"Ben Gibson":["1993-01-15","Nunthorpe","Norwich City"],"Josh Griffiths":["2001-09-05","Hereford","West Bromwich Albion"],"Djibril Soumaré":["2003-01-07","Dakar","Sporting Braga"],"Frank Fielding":["1988-04-04","Blackburn","Millwall"],"Maksym Talovierov":["2000-06-28","Nalchik","Plymouth Argyle"],"Million Manhoef":["2002-01-03","Beemster","Vitesse"],"Freddie Anderson":["2006-10-13","","Manchester City"],"Caleb Clothier":["2007-07-26","","Zürich"],"Laurence Giani":["2008-03-11","","Uppgift saknas"],"Tyler Martin":["2007-12-25","","Liverpool"]};
+  function playerAge(dob) {
+    if (!dob) return "";
+    const [year, month, day] = dob.split("-").map(Number);
+    const now = new Date();
+    let age = now.getFullYear() - year;
+    if (now.getMonth()+1 < month || (now.getMonth()+1 === month && now.getDate() < day)) age--;
+    return String(age);
+  }
+  function setupPlayerProfiles() {
+    const squad = $("#squad"), dialog = $("#player-dialog");
+    const title = $("#player-dialog-title"), body = $("#player-dialog-body");
+    if (!squad || !dialog || !title || !body) return;
+    const openProfile = card => {
+      const name = $("strong", card)?.textContent.trim() || "";
+      const number = $(".number", card)?.textContent.trim() || "—";
+      const position = card.dataset.position || "Position saknas";
+      const facts = PLAYER_FACTS[name] || [];
+      title.textContent = name;
+      body.replaceChildren();
+      const fields = [
+        ["Tröjnummer", number], ["Position", position], ["Född", facts[0] || ""],
+        ["Ålder", playerAge(facts[0])], ["Födelseort", facts[1] || ""],
+        ["Tidigare klubb", facts[2] || ""]
+      ];
+      fields.filter(([, value]) => value).forEach(([label, value]) => {
+        const row = document.createElement("p");
+        const strong = document.createElement("strong");
+        strong.textContent = label + ": ";
+        row.append(strong, document.createTextNode(value));
+        body.append(row);
+      });
+      const note = document.createElement("p");
+      note.className = "profile-note";
+      note.textContent = "Faktauppgifter från offentliga truppregister. Spelaruppgifter kan ändras under säsongen.";
+      body.append(note);
+      const source = document.createElement("a");
+      source.href = "https://www.stokecityfc.com/teams/";
+      source.target = "_blank";
+      source.rel = "noopener noreferrer";
+      source.textContent = "Kontrollera spelartruppen hos Stoke City";
+      body.append(source);
+      const register = document.createElement("a");
+      register.href = "https://www.footballsquads.co.uk/eng/2026-2027/flcham/stoke.htm";
+      register.target = "_blank";
+      register.rel = "noopener noreferrer";
+      register.textContent = "Födelsedata och tidigare klubb · FootballSquads";
+      body.append(register);
+      dialog.showModal();
+    };
+    squad.addEventListener("click", event => {
+      const card = event.target.closest(".player");
+      if (card) openProfile(card);
+    });
+    squad.addEventListener("keydown", event => {
+      const card = event.target.closest(".player");
+      if (card && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        openProfile(card);
+      }
+    });
+    $("#player-dialog-close")?.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog) dialog.close();
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded",() => {renderNextMatch();setupTable();setupPlayerProfiles();});
 })();
 // Alla interaktiva tillägg startas efter att dokumentet har laddats.
