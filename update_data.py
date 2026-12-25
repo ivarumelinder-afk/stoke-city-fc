@@ -224,6 +224,15 @@ def build_table(standings):
     return "".join(rows), stoke_row, len(standings)
 
 
+def swedish_kickoff(date_text, time_text):
+    """Konvertera brittisk lokal avsparkstid till svensk tid med sommar-/vintertid."""
+    if not time_text or not re.fullmatch(r"\d{1,2}:\d{2}", str(time_text)):
+        return "Tid ej bekräftad"
+    kickoff = datetime.strptime(date_text + " " + time_text, "%Y-%m-%d %H:%M")
+    kickoff = kickoff.replace(tzinfo=ZoneInfo("Europe/London"))
+    return kickoff.astimezone(ZoneInfo("Europe/Stockholm")).strftime("%H:%M")
+
+
 def build_fixtures(matches, today):
     upcoming = []
     for match in matches:
@@ -238,11 +247,11 @@ def build_fixtures(matches, today):
     for match in upcoming[:20]:
         d = date.fromisoformat(match["date"])
         date_text = f"{d.day} {MONTHS[d.month - 1]} {d.year}"
-        time_text = match.get("time", "")
+        time_text = swedish_kickoff(match["date"], match.get("time", ""))
         home, away = clean_name(match["team1"]), clean_name(match["team2"])
         venue = "Hemma" if is_stoke_team(match["team1"]) else "Borta"
         article = (
-            f'<article class="fixture"><div class="date">{date_text}<small>{time_text} UK</small></div>'
+            f'<article class="fixture"><div class="date">{date_text}<small>{time_text} svensk tid</small></div>'
             f'<div class="teams"><div>{home}</div><div>{away}</div></div><div class="venue">{venue}</div></article>'
         )
         (left if d <= date(2027, 2, 6) else right).append(article)
@@ -252,7 +261,7 @@ def build_fixtures(matches, today):
 
 
 def main():
-    today = datetime.now(ZoneInfo("Europe/London")).date()
+    today = datetime.now(ZoneInfo("Europe/Stockholm")).date()
     standings = fetch_standings()
     payload = fetch_fixtures()
     matches = payload.get("matches", [])
