@@ -25,8 +25,86 @@ table{width:100%;border-collapse:collapse;min-width:760px;background:var(--panel
 footer{background:#07080a;border-top:1px solid var(--line);text-align:center;padding:36px 20px;color:var(--muted);font-size:11px}footer b{font-size:19px;color:white}footer b span{color:var(--red)}
 @media(max-width:850px){nav{gap:12px}.fixtures{grid-template-columns:1fr}.squad{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:620px){header{height:auto;min-height:68px;padding:12px 5%;flex-wrap:wrap}.menu{display:block}nav{display:none;width:100%;flex-wrap:wrap;padding:12px 0}nav.open{display:flex}nav a{padding:5px}.hero{min-height:490px;padding:65px 7%}h1{letter-spacing:-2px}.head{align-items:start;flex-direction:column}.stats{grid-template-columns:repeat(2,1fr)}.squad{grid-template-columns:1fr}.about{grid-template-columns:1fr}.about-img{min-height:200px}section{padding:52px 0}.fixture{grid-template-columns:78px 1fr}.venue{grid-column:2}}
-@media(max-width:850px){.fixtures .column{width:100%}}</style></head>
+@media(max-width:850px){.fixtures .column{width:100%}}
+/* Vinterputs – endast presentation, ingen data eller funktionalitet ändras */
+:root{--red:#d51b3b;--red2:#a90e28;--ink:#090b10;--panel:#171b23;--panel2:#202632;--line:#303846;--muted:#aeb8c6;--white:#f7f8fb;--green:#718b7b;--gold:#d8bd83}
+body{background:radial-gradient(ellipse at 50% -18%,#252d3b 0%,#10141c 44%,#0b0e14 78%);color:var(--white);line-height:1.55}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:20;opacity:.14;background-image:radial-gradient(2px 2px at 18% 22%,#fff 45%,transparent 55%),radial-gradient(1.5px 1.5px at 72% 38%,#fff 45%,transparent 55%),radial-gradient(2px 2px at 88% 76%,#fff 45%,transparent 55%),radial-gradient(1px 1px at 42% 84%,#fff 45%,transparent 55%);background-size:230px 210px}
+.bar{height:5px;background:linear-gradient(90deg,var(--red) 0 39%,#fff 39% 53%,var(--green) 53% 61%,#fff 61% 65%,var(--red) 65%)}
+header{background:rgba(8,10,15,.94);backdrop-filter:blur(14px);border-bottom:1px solid #ffffff16;box-shadow:0 10px 35px #0003}
+.brand{letter-spacing:-.9px}.crest{box-shadow:inset 0 0 0 2px #ffffff38,0 5px 16px #cf173444}
+nav a{transition:color .18s ease}nav a:hover{color:#fff}
+.hero{min-height:590px;position:relative;background-image:linear-gradient(90deg,#070a10f5 0%,#080b12d9 42%,#080b1270 75%,#080b1230 100%),linear-gradient(0deg,#0d1119 0%,transparent 42%),url('https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1900&q=85');background-position:center;background-size:cover}
+.hero>div{position:relative;z-index:1}.eyebrow,.kicker{color:#ff7186;letter-spacing:2.5px}
+h1{font-size:clamp(54px,8vw,104px);line-height:.94;text-wrap:balance;text-shadow:0 8px 35px #0007}
+h1 span{color:#ed294a}
+.hero p{font-size:16px;color:#e0e5ec;line-height:1.8}
+.btn{border-radius:4px;box-shadow:0 7px 20px #0003;transition:transform .18s ease,background .18s ease,border-color .18s ease}
+.btn:hover{transform:translateY(-2px);background:#ed294a}.btn.alt{background:#10151db8;border-color:#ffffff70}.btn.alt:hover{border-color:#fff;background:#202936}
+main{max-width:1260px}section{padding:76px 0}.head{margin-bottom:28px}h2{letter-spacing:-1.3px}.sub{color:#aeb8c6}
+.stat,.panel{background:linear-gradient(145deg,#202632ed,#141922f2);border:1px solid #ffffff16;border-radius:9px;box-shadow:0 12px 30px #0002}
+.stat{position:relative;overflow:hidden;transition:transform .18s ease,border-color .18s ease}.stat:after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--red);opacity:.85}.stat:hover{transform:translateY(-3px);border-color:#d51b3b88}.stat strong{color:#ff7186;font-size:32px}
+.fixture{background:linear-gradient(140deg,#1d2430,#151a23);border:1px solid #ffffff16;border-radius:8px;box-shadow:0 8px 20px #0002;transition:transform .18s ease,border-color .18s ease}.fixture:hover{transform:translateY(-2px);border-color:#d51b3b77}.date{color:#ff7186}.teams{line-height:1.35}.venue{letter-spacing:.7px}
+.table-scroll{border:1px solid #ffffff20;border-radius:9px;box-shadow:0 12px 30px #0002}table{background:#151a23}th{background:linear-gradient(90deg,#a90e28,#d51b3b);padding:15px 10px}td{padding:13px 10px}tr.stoke{background:#d51b3b24;outline:1px solid #d51b3b70}.badge{background:#293241;border-color:#536174}.badge.stk{background:var(--red);border-color:#ff9aaa}
+.filter{border-radius:20px;padding:9px 15px;transition:background .18s ease,border-color .18s ease}.filter:hover{border-color:#ff7186}.filter.active{box-shadow:0 5px 16px #d51b3b35}
+.player{background:linear-gradient(140deg,#1d2430,#151a23);border:1px solid #ffffff16;border-radius:8px;transition:transform .18s ease,border-color .18s ease}.player:hover{transform:translateY(-2px);border-color:#d51b3b77}.number{color:#ff7186}
+.about-img{border:1px solid #ffffff24;box-shadow:0 16px 38px #0004}
+footer{background:#080b11;border-top:1px solid #ffffff18}
+a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media(max-width:850px){section{padding:62px 0}.hero{min-height:530px}}
+@media(max-width:620px){.hero{min-height:500px;background-position:58% center}.hero p{font-size:15px}.btn{padding:13px 15px}.stat{padding:17px}.stat strong{font-size:28px}.fixture{gap:10px;padding:14px}.date{font-size:11px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+
+
+/* Winter polish – visuella förbättringar, befintliga funktioner lämnas orörda */
+:root{--red:#d7193f;--red2:#a90e2d;--ink:#080b12;--panel:#151a23;--panel2:#202938;--line:#303b4b;--muted:#aeb8c7;--white:#f7f9fc}
+html{scroll-padding-top:90px}
+body{background:radial-gradient(ellipse at 50% -15%,#273448 0%,#0b1019 42%,#080b12 78%);color:var(--white)}
+.winter-note{min-height:32px;display:flex;align-items:center;justify-content:center;gap:12px;padding:7px 16px;background:linear-gradient(90deg,#102b3c,#17384a 50%,#102b3c);border-bottom:1px solid #557184;color:#eaf5fb;font-size:10px;font-weight:800;letter-spacing:2px;text-align:center;text-transform:uppercase}
+.winter-note span{color:#b9e8f4;font-size:14px}
+header{height:78px;background:rgba(7,10,16,.94);backdrop-filter:blur(14px);border-bottom:1px solid #34404e;box-shadow:0 8px 28px #0005}
+.brand{letter-spacing:.2px}
+.crest{border:1px solid #ffb7c5;box-shadow:0 4px 16px #cf173455}
+nav a{transition:color .18s ease}
+.hero{min-height:610px;position:relative;background-image:linear-gradient(90deg,rgba(5,8,14,.97) 0%,rgba(5,8,14,.82) 48%,rgba(5,8,14,.28) 100%),linear-gradient(0deg,#0b1019 0%,transparent 42%),url('https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1900&q=85');background-position:center;background-size:cover}
+.hero>div{padding:10px 0}
+.eyebrow,.kicker{color:#ff7188}
+h1{font-size:clamp(54px,8vw,104px);line-height:.94;letter-spacing:-3.8px;text-shadow:0 5px 28px #0008}
+.hero p{color:#e2e8f0}
+.btn{border-radius:4px;box-shadow:0 8px 22px #cf173433;transition:transform .18s ease,background .18s ease,border-color .18s ease}
+.btn:hover{transform:translateY(-2px);background:#ed2449}
+.btn.alt{box-shadow:none}
+main{max-width:1260px}
+section{padding:76px 0}
+.head{margin-bottom:28px}
+.head h2{position:relative;display:inline-block;padding-bottom:10px}
+.head h2:after{content:"";position:absolute;left:0;bottom:0;width:54px;height:3px;border-radius:4px;background:linear-gradient(90deg,var(--red),#f5dce2)}
+.stat,.panel{background:linear-gradient(145deg,rgba(29,38,52,.96),rgba(17,23,33,.98));border:1px solid #344154;border-radius:9px;box-shadow:0 12px 30px #0002}
+.stat{padding:23px;transition:transform .18s ease,border-color .18s ease}
+.stat:hover{transform:translateY(-3px);border-color:#9c4a60}
+.stat strong{color:#ff7188;font-size:32px}
+.stat span{letter-spacing:1.7px}
+.fixture{background:linear-gradient(120deg,#171e29,#121923);border:1px solid #303c4c;border-radius:8px;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.fixture:hover{transform:translateY(-2px);border-color:#a34a60;box-shadow:0 9px 22px #0003}
+.date{color:#ff8195}
+table{background:#121923}
+th{background:linear-gradient(90deg,#a90e2d,#d7193f);position:sticky;top:0}
+td{border-bottom-color:#293545}
+tr.stoke{background:#d7193f26;outline-color:#d7193f66}
+.table-scroll{border-color:#354154;border-radius:9px;box-shadow:0 12px 30px #0002}
+.filter{border-radius:999px;padding:9px 15px;transition:background .18s ease,border-color .18s ease}
+.player{background:linear-gradient(120deg,#171e29,#121923);border-color:#303c4c;border-radius:8px;transition:transform .18s ease,border-color .18s ease}
+.player:hover{transform:translateY(-2px);border-color:#a34a60}
+.number{color:#ff7188}
+.about-img{border:1px solid #405064;box-shadow:0 18px 42px #0005}
+footer{background:#070a10;border-top-color:#344154}
+@media(max-width:850px){section{padding:62px 0}.hero{min-height:540px}}
+@media(max-width:620px){.winter-note{font-size:9px;letter-spacing:1.3px;gap:7px}.hero{min-height:500px;background-position:58% center}h1{letter-spacing:-2.2px}.stat{padding:17px}.stat strong{font-size:28px}section{padding:54px 0}.fixture{gap:10px;padding:13px}.head h2{padding-bottom:8px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+
+</style></head>
 <body><div class="bar"></div>
+<div class="winter-note"><span>❄</span> GOD JUL FRÅN THE POTTERS <span>❄</span></div>
 <header><a class="brand" href="#hem"><span class="crest">SC</span> STOKE <b>CITY</b> FC</a><button class="menu" id="menu">MENY ☰</button><nav id="nav"><a href="#hem">Hem</a><a href="#matcher">Matcher</a><a href="#tabell">Tabell</a><a href="#trupp">Truppen</a><a href="#overgangar">Övergångar</a><a href="#klubben">Klubben</a></nav></header>
 <div class="hero" id="hem"><div><div class="eyebrow">The Potters · sedan 1863</div><h1>DET HÄR ÄR<br><span>STOKE CITY.</span></h1><p>En svensk supportersida för de rödvita från Stoke-on-Trent. Följ laget, håll koll på matcherna och se ställningen i Championship.</p><a class="btn" href="#matcher">Kommande matcher ↓</a><a class="btn alt" href="#trupp">Se truppen</a></div></div>
 <main>
