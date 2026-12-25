@@ -1,20 +1,127 @@
 #!/usr/bin/env python3
-"""Uppdaterar Stoke-fansidans tabell och matcher från OpenFootball (gratis, utan API-nyckel)."""
+"""Uppdaterar Stoke-fansidans tabell och matcher från gratis källor."""
 import json
 import re
 import urllib.request
 from datetime import date, datetime
+from html.parser import HTMLParser
 from zoneinfo import ZoneInfo
 
-DATA_URL = "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/en.2.json"
+FIXTURES_URL = "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/en.2.json"
+TABLE_URL = "https://footballdata.cn/leagues/12/efl-championship/fixtures"
 INDEX = "index.html"
 STOKE = "Stoke City FC"
 MONTHS = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"]
 
-def fetch_data():
-    req = urllib.request.Request(DATA_URL, headers={"User-Agent": "StokeCityFanSite/1.0"})
-    with urllib.request.urlopen(req, timeout=30) as response:
-        return json.loads(response.read().decode("utf-8"))
+
+class TableParser(HTMLParser):
+    """Plockar ut tabellrader ur sidans vanliga HTML-tabeller."""
+    def __init__(self):
+        super().__init__()
+        self.rows = []
+        self.row = None
+        self.cell = None
+
+    def handle_starttag(self, tag, attrs):
+        tag = tag.lower()
+        if tag == "tr":
+            self.row = []
+        elif tag in ("td", "th") and self.row is not None:
+            self.cell = []
+        elif tag == "br" and self.cell is not None:
+            self.cell.append(" ")
+
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell.append(data)
+
+    def handle_endtag(self, tag):
+        tag = tag.lower()
+        if tag in ("td", "th") and self.cell is not None and self.row is not None:
+            self.row.append(" ".join("".join(self.cell).split()))
+            self.cell = None
+        elif tag == "tr" and self.row is not None:
+            if self.row:
+                self.rows.append(self.row)
+            self.row = None
+            self.cell = None
+
+
+def fetch_text(url):
+    request = urllib.request.Request(
+        url, headers={"User-Agent": "StokeCityFanSite/1.0 (table updater)"}
+    )
+    with urllib.request.urlopen(request, timeout=40) as response:
+        return response.read().decode("utf-8", errors="replace")
+
+
+def fetch_fixtures():
+    return json.loads(fetch_text(FIXTURES_URL))
+
+
+def number(value):
+    match = re.search(r"-?\d+", value.replace(",", ""))
+    if not match:
+        raise ValueError("Saknar siffervärde i tabellcellen: " + value)
+    return int(match.group(0))
+
+
+def fetch_standings():
+    html = fetch_text(TABLE_URL)
+    parser = TableParser()
+    parser.feed(html)
+
+    candidates = []
+    for cells in parser.rows:
+        if len(cells) < 10:
+            continue
+        try:
+            rank = number(cells[0])
+            values = [number(value) for value in cells[2:10]]
+        except ValueError:
+            continue
+        if not 1 <= rank <= 24 or not cells[1]:
+            continue
+        candidates.append((rank, cells[1], values))
+
+    groups = []
+    current = []
+    for item in candidates:
+        rank = item[0]
+        if rank == 1:
+            if current:
+                groups.append(current)
+            current = [item]
+        elif current and rank == len(current) + 1:
+            current.append(item)
+        else:
+            if current:
+                groups.append(current)
+            current = []
+    if current:
+        groups.append(current)
+
+    for group in groups:
+        if len(group) != 24:
+            continue
+        names = [item[1].lower() for item in group]
+        if not any(name == "stoke city" or name.startswith("stoke city ") for name in names):
+            continue
+        result = []
+        for rank, name, values in group:
+            played, wins, draws, losses, gf, ga, gd, points = values
+            result.append({
+                "rank": rank, "name": name, "played": played,
+                "win": wins, "draw": draws, "lose": losses,
+                "gf": gf, "ga": ga, "gd": gd, "points": points
+            })
+        return result
+
+    raise RuntimeError(
+        "Kunde inte hitta en komplett Championship-tabell med 24 lag och Stoke City. "
+        "Den gamla tabellen lämnas orörd."
+    )
+
 
 def replace_block(document, name, content):
     start = f"<!-- AUTO:{name}:START -->"
@@ -25,15 +132,18 @@ def replace_block(document, name, content):
     b = document.index(end, a)
     return document[:a] + "\n" + content + "\n" + document[b:]
 
+
 def clean_name(name):
     for suffix in (" FC", " AFC"):
         if name.endswith(suffix):
             name = name[:-len(suffix)]
     return name
 
+
 def short_name(name):
     words = clean_name(name).split()
     return "".join(word[0] for word in words[:3]).upper()[:3]
+
 
 def finished_score(match, today):
     score = match.get("score")
@@ -46,59 +156,28 @@ def finished_score(match, today):
         return None
     return values
 
-def build_table(matches, today):
-    stats = {}
-    for match in matches:
-        score = finished_score(match, today)
-        if score is None:
-            continue
-        home, away = match["team1"], match["team2"]
-        hg, ag = score
-        for name in (home, away):
-            stats.setdefault(name, {"played": 0, "win": 0, "draw": 0, "lose": 0,
-                                    "gf": 0, "ga": 0, "points": 0})
-        h, a = stats[home], stats[away]
-        h["played"] += 1
-        a["played"] += 1
-        h["gf"] += hg
-        h["ga"] += ag
-        a["gf"] += ag
-        a["ga"] += hg
-        if hg > ag:
-            h["win"] += 1
-            a["lose"] += 1
-            h["points"] += 3
-        elif hg < ag:
-            a["win"] += 1
-            h["lose"] += 1
-            a["points"] += 3
-        else:
-            h["draw"] += 1
-            a["draw"] += 1
-            h["points"] += 1
-            a["points"] += 1
 
-    ordered = sorted(stats.items(), key=lambda item: (
-        -item[1]["points"], -(item[1]["gf"] - item[1]["ga"]), -item[1]["gf"], clean_name(item[0])
-    ))
-    if not ordered or not any(name == STOKE for name, _ in ordered):
-        raise RuntimeError("Hittade ingen färdig Championship-tabell eller saknar Stoke City i datan.")
-
+def build_table(standings):
     rows = []
     stoke_row = None
-    for rank, (name, s) in enumerate(ordered, 1):
-        is_stoke = name == STOKE
-        gd = s["gf"] - s["ga"]
+    for team in standings:
+        name = team["name"]
+        is_stoke = name.lower().startswith("stoke city")
+        rank = team["rank"]
+        gd = team["gd"]
         row = (
             f'<tr class="{"stoke" if is_stoke else ""}"><td class="pos">{rank}</td>'
             f'<td class="club"><span class="badge {"stk" if is_stoke else ""}">{short_name(name)}</span>{clean_name(name)}</td>'
-            f'<td>{s["played"]}</td><td>{s["win"]}</td><td>{s["draw"]}</td><td>{s["lose"]}</td>'
-            f'<td>{s["gf"]}</td><td>{s["ga"]}</td><td>{gd}</td><td><b>{s["points"]}</b></td></tr>'
+            f'<td>{team["played"]}</td><td>{team["win"]}</td><td>{team["draw"]}</td><td>{team["lose"]}</td>'
+            f'<td>{team["gf"]}</td><td>{team["ga"]}</td><td>{gd}</td><td><b>{team["points"]}</b></td></tr>'
         )
         rows.append(row)
         if is_stoke:
-            stoke_row = (rank, s, gd)
-    return "".join(rows), stoke_row, len(ordered)
+            stoke_row = (rank, team, gd)
+    if stoke_row is None:
+        raise RuntimeError("Stoke City saknas i den hämtade tabellen.")
+    return "".join(rows), stoke_row, len(standings)
+
 
 def build_fixtures(matches, today):
     upcoming = []
@@ -126,14 +205,16 @@ def build_fixtures(matches, today):
         left = ['<p class="sub">Inga kommande matcher hittades i datakällan just nu.</p>']
     return "".join(left), "".join(right), len(upcoming)
 
+
 def main():
     today = datetime.now(ZoneInfo("Europe/London")).date()
-    payload = fetch_data()
+    standings = fetch_standings()
+    payload = fetch_fixtures()
     matches = payload.get("matches", [])
     if not matches:
-        raise RuntimeError("Datakällan returnerade inga matcher.")
+        raise RuntimeError("Matchkällan returnerade inga matcher.")
 
-    table_html, stoke, team_count = build_table(matches, today)
+    table_html, stoke, team_count = build_table(standings)
     left_html, right_html, fixture_count = build_fixtures(matches, today)
     rank, stoke_stats, gd = stoke
     stats_html = (
@@ -159,11 +240,17 @@ def main():
         document, count=1
     )
     stamp = datetime.now(ZoneInfo("Europe/Stockholm")).strftime("%d %B %Y kl. %H:%M")
-    document = re.sub(r'Senast (?:kontrollerad|uppdaterad) [^<]+',
-                      'Senast uppdaterad ' + stamp, document, count=1)
+    document = re.sub(
+        r'Senast (?:kontrollerad|uppdaterad) [^<]+',
+        'Senast uppdaterad ' + stamp, document, count=1
+    )
     with open(INDEX, "w", encoding="utf-8") as file:
         file.write(document)
-    print(f"Uppdaterat från OpenFootball: {team_count} lag, Stoke {stoke_stats['played']} spelade matcher, {fixture_count} kommande matcher.")
+    print(
+        f"Uppdaterat: {team_count} lag, Stoke {stoke_stats['played']} spelade matcher, "
+        f"{stoke_stats['points']} poäng, placering {rank}, {fixture_count} kommande matcher."
+    )
+
 
 if __name__ == "__main__":
     main()
