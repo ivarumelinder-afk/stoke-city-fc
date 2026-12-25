@@ -119,3 +119,4 @@
 
   document.addEventListener("DOMContentLoaded",() => {renderNextMatch();setupTable();});
 })();
+// Alla interaktiva tillägg startas efter att dokumentet har laddats.
