@@ -1,193 +1,169 @@
 #!/usr/bin/env python3
-"""Uppdaterar Stoke-fansidans HTML från API-Football. API-nyckel läses från miljön."""
-import os, json, re, sys, urllib.parse, urllib.request, html
-from datetime import datetime
+"""Uppdaterar Stoke-fansidans tabell och matcher från OpenFootball (gratis, utan API-nyckel)."""
+import json
+import re
+import urllib.request
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-KEY = os.environ.get("API_FOOTBALL_KEY", "").strip()
-SEASON = os.environ.get("SEASON", "2026")
-BASE = "https://v3.football.api-sports.io"
-INDEX = os.path.join(os.path.dirname(__file__), "index.html")
-if not KEY:
-    raise SystemExit("Saknar API_FOOTBALL_KEY. Lägg nyckeln som GitHub Actions Secret.")
+DATA_URL = "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/en.2.json"
+INDEX = "index.html"
+STOKE = "Stoke City FC"
+MONTHS = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"]
 
-def api(path, params=None):
-    query = urllib.parse.urlencode(params or {})
-    req = urllib.request.Request(
-        BASE + path + ("?" + query if query else ""),
-        headers={"x-apisports-key": KEY, "User-Agent": "StokeCityFanSite/1.0"}
-    )
+def fetch_data():
+    req = urllib.request.Request(DATA_URL, headers={"User-Agent": "StokeCityFanSite/1.0"})
     with urllib.request.urlopen(req, timeout=30) as response:
-        payload = json.loads(response.read().decode("utf-8"))
-    if payload.get("errors"):
-        raise RuntimeError(f"API-fel för {path}: {payload['errors']}")
-    return payload.get("response", [])
+        return json.loads(response.read().decode("utf-8"))
 
-def one(items, label):
-    if not items:
-        raise RuntimeError(f"API:t hittade inte {label}. Kontrollera täckning/säsong.")
-    return items[0]
-
-def replace_block(doc, name, content):
+def replace_block(document, name, content):
     start = f"<!-- AUTO:{name}:START -->"
     end = f"<!-- AUTO:{name}:END -->"
-    if start not in doc or end not in doc:
+    if start not in document or end not in document:
         raise RuntimeError(f"Saknar HTML-markörer för {name}")
-    a = doc.index(start) + len(start)
-    b = doc.index(end, a)
-    return doc[:a] + "\n" + content + "\n" + doc[b:]
+    a = document.index(start) + len(start)
+    b = document.index(end, a)
+    return document[:a] + "\n" + content + "\n" + document[b:]
 
-def esc(value):
-    return html.escape(str(value if value is not None else ""))
+def clean_name(name):
+    for suffix in (" FC", " AFC"):
+        if name.endswith(suffix):
+            name = name[:-len(suffix)]
+    return name
 
-# Hitta rätt liga och Stoke via API:t, så ID:n inte behöver hårdkodas.
-league = one(api("/leagues", {"name": "Championship", "country": "England", "season": SEASON}), "EFL Championship")
-league_info = league.get("league", {})
-league_id = league_info.get("id")
-if not league_id:
-    raise RuntimeError("Championship-ID saknas i API-svaret.")
-team_result = one(api("/teams", {"search": "Stoke City"}), "Stoke City")
-team = team_result.get("team", {})
-team_id = team.get("id")
-if not team_id:
-    raise RuntimeError("Stoke City-ID saknas i API-svaret.")
+def short_name(name):
+    words = clean_name(name).split()
+    return "".join(word[0] for word in words[:3]).upper()[:3]
 
-# Tabell
-standings_data = one(api("/standings", {"league": league_id, "season": SEASON}), "ligatabellen")
-groups = standings_data.get("league", {}).get("standings", [])
-rows = groups[0] if groups else []
-if not rows:
-    raise RuntimeError("API:t returnerade ingen tabell.")
-table_html = []
-for item in rows:
-    t = item.get("team", {})
-    stats = item.get("all", {})
-    goals = item.get("goals", {})
-    name = t.get("name", "Okänt lag")
-    short = "".join(word[0] for word in name.split()[:3]).upper()[:3]
-    cls = "stoke" if t.get("id") == team_id or name.lower() == "stoke city" else ""
-    table_html.append(
-        f'<tr class="{cls}"><td class="pos">{item.get("rank","")}</td>'
-        f'<td class="club"><span class="badge {"stk" if cls else ""}">{esc(short)}</span>{esc(name)}</td>'
-        f'<td>{stats.get("played",0)}</td><td>{stats.get("win",0)}</td><td>{stats.get("draw",0)}</td>'
-        f'<td>{stats.get("lose",0)}</td><td>{goals.get("for",0)}</td><td>{goals.get("against",0)}</td>'
-        f'<td>{item.get("goalsDiff",0)}</td><td><b>{item.get("points",0)}</b></td></tr>'
-    )
+def finished_score(match, today):
+    score = match.get("score")
+    if not isinstance(score, dict) or not isinstance(score.get("ft"), list):
+        return None
+    values = score["ft"]
+    if len(values) != 2 or not all(isinstance(v, int) for v in values):
+        return None
+    if date.fromisoformat(match["date"]) > today:
+        return None
+    return values
 
-# Uppdatera även de fyra sammanfattningsrutorna högst upp.
-stoke_row = next((r for r in rows if r.get("team", {}).get("id") == team_id or r.get("team", {}).get("name", "").lower() == "stoke city"), None)
-if stoke_row:
-    st = stoke_row.get("all", {})
-    gd = stoke_row.get("goalsDiff", 0)
-    stats_html = (
-        '<div class="stat"><strong>' + esc(stoke_row.get("rank", "–")) + ':a</strong><span>Placering</span></div>'
-        '<div class="stat"><strong>' + esc(stoke_row.get("points", "–")) + '</strong><span>Poäng</span></div>'
-        '<div class="stat"><strong>' + esc(st.get("played", "–")) + '</strong><span>Spelade matcher</span></div>'
-        '<div class="stat"><strong>' + ( "+" if isinstance(gd, int) and gd > 0 else "" ) + esc(gd) + '</strong><span>Målskillnad</span></div>'
-    )
-else:
-    stats_html = None
-
-# Kommande matcher
-fixtures = api("/fixtures", {"team": team_id, "season": SEASON, "next": "20"})
-# Visa alltid matcherna i samma ordning som i det gamla spelschemat:
-# närmast kommande match först, därefter stigande datum/tid.
-upcoming = [
-    f for f in fixtures
-    if f.get("fixture", {}).get("status", {}).get("short") not in ("FT", "AET", "PEN")
-]
-upcoming.sort(
-    key=lambda f: (
-        f.get("fixture", {}).get("timestamp") is None,
-        f.get("fixture", {}).get("timestamp") or 0
-    )
-)
-fixture_html = []
-left_fixture_html = []
-right_fixture_html = []
-for match in upcoming[:20]:
-    f = match.get("fixture", {})
-    try:
-        dt = datetime.fromtimestamp(f.get("timestamp", 0), ZoneInfo("Europe/London"))
-        date_text, time_text = dt.strftime("%d %b %Y"), dt.strftime("%H:%M")
-    except Exception:
-        date_text, time_text = "Datum ej angivet", ""
-    home = match.get("teams", {}).get("home", {}).get("name", "")
-    away = match.get("teams", {}).get("away", {}).get("name", "")
-    venue = "Hemma" if match.get("teams", {}).get("home", {}).get("id") == team_id else "Borta"
-    article = (
-        f'<article class="fixture"><div class="date">{esc(date_text)}<small>{esc(time_text)} UK</small></div>'
-        f'<div class="teams"><div>{esc(home)}</div><div>{esc(away)}</div></div><div class="venue">{venue}</div></article>'
-    )
-    fixture_html.append(article)
-    # Säsongen 2026/27: till och med 6 februari i vänsterkolumnen.
-    if dt.date() <= datetime(2027, 2, 6).date():
-        left_fixture_html.append(article)
-    else:
-        right_fixture_html.append(article)
-if not fixture_html:
-    left_fixture_html = ['<p class="sub">Inga kommande matcher hittades i datakällan just nu.</p>']
-    right_fixture_html = []
-
-# Trupp
-squad_result = one(api("/players/squads", {"team": team_id}), "Stokes spelartrupp")
-players = squad_result.get("players", [])
-if not players:
-    raise RuntimeError("API:t returnerade ingen spelartrupp.")
-position_map = {
-    "Goalkeeper": "Målvakt", "Defender": "Försvarare",
-    "Midfielder": "Mittfältare", "Attacker": "Anfallare"
-}
-squad_html = []
-for player in sorted(players, key=lambda p: (p.get("number") is None, p.get("number") or 0, p.get("name",""))):
-    pos = position_map.get(player.get("position"), player.get("position") or "Spelare")
-    number = player.get("number")
-    squad_html.append(
-        f'<article class="player" data-position="{esc(pos)}"><span class="number">{esc(number if number is not None else "–")}</span>'
-        f'<div><strong>{esc(player.get("name","Okänt namn"))}</strong><small>{esc(pos)}</small></div></article>'
-    )
-
-# Övergångar. API:t uppdaterar normalt denna endpoint flera gånger i veckan.
-transfers = api("/transfers", {"team": team_id})
-transfer_html = []
-for item in transfers[:12]:
-    player = item.get("player", {}).get("name", "Spelare")
-    for move in item.get("transfers", []):
-        date = move.get("date", "")
-        typ = move.get("type", "Övergång")
-        teams = move.get("teams", {})
-        incoming = teams.get("in", {}).get("name", "")
-        outgoing = teams.get("out", {}).get("name", "")
-        if team.get("name") not in (incoming, outgoing) and "Stoke" not in (incoming + outgoing):
+def build_table(matches, today):
+    stats = {}
+    for match in matches:
+        score = finished_score(match, today)
+        if score is None:
             continue
-        if incoming and ("Stoke" in incoming):
-            label = "In till Stoke"
-        elif outgoing and ("Stoke" in outgoing):
-            label = "Lämnar Stoke"
+        home, away = match["team1"], match["team2"]
+        hg, ag = score
+        for name in (home, away):
+            stats.setdefault(name, {"played": 0, "win": 0, "draw": 0, "lose": 0,
+                                    "gf": 0, "ga": 0, "points": 0})
+        h, a = stats[home], stats[away]
+        h["played"] += 1
+        a["played"] += 1
+        h["gf"] += hg
+        h["ga"] += ag
+        a["gf"] += ag
+        a["ga"] += hg
+        if hg > ag:
+            h["win"] += 1
+            a["lose"] += 1
+            h["points"] += 3
+        elif hg < ag:
+            a["win"] += 1
+            h["lose"] += 1
+            a["points"] += 3
         else:
-            label = typ
-        transfer_html.append(
-            f'<p><strong>{esc(player)}</strong> – {esc(label)}'
-            f' <span class="sub">{esc(date)} · {esc(typ)}</span></p>'
-        )
-if not transfer_html:
-    transfer_html = ['<p class="sub">Inga nya Stoke-övergångar rapporteras av datakällan just nu. Uppgifter kan komma med fördröjning.</p>']
+            h["draw"] += 1
+            a["draw"] += 1
+            h["points"] += 1
+            a["points"] += 1
 
-with open(INDEX, encoding="utf-8") as f:
-    document = f.read()
-document = replace_block(document, "TABLE", "".join(table_html))
-document = replace_block(document, "FIXTURES-LEFT", "".join(left_fixture_html))
-document = replace_block(document, "FIXTURES-RIGHT", "".join(right_fixture_html))
-document = replace_block(document, "SQUAD", "".join(squad_html))
-if stats_html:
-    document = re.sub(r'<div class="stats">.*?</div></div></section>', '<div class="stats">' + stats_html + '</div></div></section>', document, count=1, flags=re.S)
-document = re.sub(
-    r'<div class="panel" id="transfers">.*?</div>',
-    '<div class="panel" id="transfers">' + "".join(transfer_html) + '</div>',
-    document, count=1, flags=re.S
-)
-stamp = datetime.now(ZoneInfo("Europe/Stockholm")).strftime("%d %B %Y kl. %H:%M")
-document = re.sub(r'Senast kontrollerad [^<]+', 'Senast uppdaterad ' + stamp, document, count=1)
-with open(INDEX, "w", encoding="utf-8") as f:
-    f.write(document)
-print(f"Uppdaterat: {len(rows)} tabellag, {len(upcoming)} matcher, {len(players)} spelare, {len(transfer_html)} övergångsrader.")
+    ordered = sorted(stats.items(), key=lambda item: (
+        -item[1]["points"], -(item[1]["gf"] - item[1]["ga"]), -item[1]["gf"], clean_name(item[0])
+    ))
+    if not ordered or not any(name == STOKE for name, _ in ordered):
+        raise RuntimeError("Hittade ingen färdig Championship-tabell eller saknar Stoke City i datan.")
+
+    rows = []
+    stoke_row = None
+    for rank, (name, s) in enumerate(ordered, 1):
+        is_stoke = name == STOKE
+        gd = s["gf"] - s["ga"]
+        row = (
+            f'<tr class="{"stoke" if is_stoke else ""}"><td class="pos">{rank}</td>'
+            f'<td class="club"><span class="badge {"stk" if is_stoke else ""}">{short_name(name)}</span>{clean_name(name)}</td>'
+            f'<td>{s["played"]}</td><td>{s["win"]}</td><td>{s["draw"]}</td><td>{s["lose"]}</td>'
+            f'<td>{s["gf"]}</td><td>{s["ga"]}</td><td>{gd}</td><td><b>{s["points"]}</b></td></tr>'
+        )
+        rows.append(row)
+        if is_stoke:
+            stoke_row = (rank, s, gd)
+    return "".join(rows), stoke_row, len(ordered)
+
+def build_fixtures(matches, today):
+    upcoming = []
+    for match in matches:
+        match_date = date.fromisoformat(match["date"])
+        if match_date < today or finished_score(match, today) is not None:
+            continue
+        if STOKE not in (match.get("team1"), match.get("team2")):
+            continue
+        upcoming.append(match)
+    upcoming.sort(key=lambda m: (m["date"], m.get("time", "23:59")))
+    left, right = [], []
+    for match in upcoming[:20]:
+        d = date.fromisoformat(match["date"])
+        date_text = f"{d.day} {MONTHS[d.month - 1]} {d.year}"
+        time_text = match.get("time", "")
+        home, away = clean_name(match["team1"]), clean_name(match["team2"])
+        venue = "Hemma" if match["team1"] == STOKE else "Borta"
+        article = (
+            f'<article class="fixture"><div class="date">{date_text}<small>{time_text} UK</small></div>'
+            f'<div class="teams"><div>{home}</div><div>{away}</div></div><div class="venue">{venue}</div></article>'
+        )
+        (left if d <= date(2027, 2, 6) else right).append(article)
+    if not left and not right:
+        left = ['<p class="sub">Inga kommande matcher hittades i datakällan just nu.</p>']
+    return "".join(left), "".join(right), len(upcoming)
+
+def main():
+    today = datetime.now(ZoneInfo("Europe/London")).date()
+    payload = fetch_data()
+    matches = payload.get("matches", [])
+    if not matches:
+        raise RuntimeError("Datakällan returnerade inga matcher.")
+
+    table_html, stoke, team_count = build_table(matches, today)
+    left_html, right_html, fixture_count = build_fixtures(matches, today)
+    rank, stoke_stats, gd = stoke
+    stats_html = (
+        '<div class="stat"><strong>' + str(rank) + ':a</strong><span>Placering</span></div>'
+        '<div class="stat"><strong>' + str(stoke_stats["points"]) + '</strong><span>Poäng</span></div>'
+        '<div class="stat"><strong>' + str(stoke_stats["played"]) + '</strong><span>Spelade matcher</span></div>'
+        '<div class="stat"><strong>' + ("+" if gd > 0 else "") + str(gd) + '</strong><span>Målskillnad</span></div>'
+    )
+
+    with open(INDEX, encoding="utf-8") as file:
+        document = file.read()
+    document = replace_block(document, "TABLE", table_html)
+    document = replace_block(document, "FIXTURES-LEFT", left_html)
+    document = replace_block(document, "FIXTURES-RIGHT", right_html)
+    document = re.sub(
+        r'(<div class="stats">).*?(</div></div></section>)',
+        lambda m: m.group(1) + stats_html + m.group(2),
+        document, count=1, flags=re.S
+    )
+    document = re.sub(
+        r'<div class="sub">24 klubbar · [^<]*</div>',
+        f'<div class="sub">{team_count} klubbar · {stoke_stats["played"]} matcher spelade</div>',
+        document, count=1
+    )
+    stamp = datetime.now(ZoneInfo("Europe/Stockholm")).strftime("%d %B %Y kl. %H:%M")
+    document = re.sub(r'Senast (?:kontrollerad|uppdaterad) [^<]+',
+                      'Senast uppdaterad ' + stamp, document, count=1)
+    with open(INDEX, "w", encoding="utf-8") as file:
+        file.write(document)
+    print(f"Uppdaterat från OpenFootball: {team_count} lag, Stoke {stoke_stats['played']} spelade matcher, {fixture_count} kommande matcher.")
+
+if __name__ == "__main__":
+    main()
