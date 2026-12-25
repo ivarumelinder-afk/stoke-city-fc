@@ -1,0 +1,38 @@
+name: Testa supporterfunktioner
+on:
+  push:
+    branches:
+      - feature/supporter-experience
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Kontrollera Python-syntax
+        run: python -m py_compile update_data.py
+      - name: Kontrollera JavaScript-syntax
+        run: node --check supporter.js
+      - name: Kontrollera HTML-kopplingar och uppdateringsmarkörer
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          for asset in ("supporter.css", "supporter.js"):
+              assert asset in html, f"Saknad koppling: {asset}"
+          for name in ("TABLE", "FIXTURES-LEFT", "FIXTURES-RIGHT", "RESULT", "FORM"):
+              assert f"<!-- AUTO:{name}:START -->" in html, f"Saknar startmarkör: {name}"
+              assert f"<!-- AUTO:{name}:END -->" in html, f"Saknar slutmarkör: {name}"
+          ids = re.findall(r'\\bid="([^"]+)"', html)
+          duplicates = sorted({item for item in ids if ids.count(item) > 1})
+          assert not duplicates, f"Dubbla HTML-id:n: {duplicates}"
+          print("HTML-kopplingar och markörer OK")
+          PY
