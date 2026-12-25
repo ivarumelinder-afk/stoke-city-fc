@@ -3,6 +3,7 @@
 import json
 import re
 import urllib.request
+from html import escape
 from datetime import date, datetime
 from html.parser import HTMLParser
 from zoneinfo import ZoneInfo
@@ -145,6 +146,10 @@ def short_name(name):
     return "".join(word[0] for word in words[:3]).upper()[:3]
 
 
+def is_stoke_team(name):
+    return isinstance(name, str) and name.lower().startswith("stoke city")
+
+
 def finished_score(match, today):
     score = match.get("score")
     if not isinstance(score, dict) or not isinstance(score.get("ft"), list):
@@ -156,6 +161,46 @@ def finished_score(match, today):
         return None
     return values
 
+
+def stoke_matches_with_scores(matches, today):
+    completed = []
+    for match in matches:
+        if not (is_stoke_team(match.get("team1")) or is_stoke_team(match.get("team2"))):
+            continue
+        score = finished_score(match, today)
+        if score is not None:
+            completed.append((match, score))
+    return sorted(completed, key=lambda item: item[0]["date"], reverse=True)
+
+
+def build_latest_result(matches, today):
+    completed = stoke_matches_with_scores(matches, today)
+    if not completed:
+        return '<div class="feature-kicker">Senaste resultat</div><p>Inget verifierat slutresultat finns i den anslutna matchkällan ännu.</p>'
+    match, score = completed[0]
+    d = date.fromisoformat(match["date"])
+    date_text = str(d.day) + " " + MONTHS[d.month - 1] + " " + str(d.year)
+    home = escape(clean_name(match["team1"]))
+    away = escape(clean_name(match["team2"]))
+    return (
+        '<div class="feature-kicker">Senaste resultat · ' + date_text + '</div>'
+        + '<h3>' + home + ' ' + str(score[0]) + '–' + str(score[1]) + ' ' + away + '</h3>'
+        + '<p class="result-note">Slutresultat · källa: OpenFootball (football.json).</p>'
+    )
+
+
+def build_form(matches, today):
+    completed = stoke_matches_with_scores(matches, today)[:5]
+    if not completed:
+        return '<span class="form-pill">Form: inga verifierade resultat</span>'
+    pills = []
+    for match, score in reversed(completed):
+        stoke_home = is_stoke_team(match.get("team1"))
+        stoke_goals, opponent_goals = (score[0], score[1]) if stoke_home else (score[1], score[0])
+        result = "V" if stoke_goals > opponent_goals else "O" if stoke_goals == opponent_goals else "F"
+        opponent = clean_name(match["team2"] if stoke_home else match["team1"])
+        pills.append('<span class="form-pill" title="' + escape(opponent) + ': ' + str(stoke_goals) + '–' + str(opponent_goals) + '">' + result + '</span>')
+    return '<span class="form-pill">Senaste matcherna (äldst → nyast):</span>' + ''.join(pills)
 
 def build_table(standings):
     rows = []
@@ -185,7 +230,7 @@ def build_fixtures(matches, today):
         match_date = date.fromisoformat(match["date"])
         if match_date < today or finished_score(match, today) is not None:
             continue
-        if STOKE not in (match.get("team1"), match.get("team2")):
+        if not (is_stoke_team(match.get("team1")) or is_stoke_team(match.get("team2"))):
             continue
         upcoming.append(match)
     upcoming.sort(key=lambda m: (m["date"], m.get("time", "23:59")))
@@ -195,7 +240,7 @@ def build_fixtures(matches, today):
         date_text = f"{d.day} {MONTHS[d.month - 1]} {d.year}"
         time_text = match.get("time", "")
         home, away = clean_name(match["team1"]), clean_name(match["team2"])
-        venue = "Hemma" if match["team1"] == STOKE else "Borta"
+        venue = "Hemma" if is_stoke_team(match["team1"]) else "Borta"
         article = (
             f'<article class="fixture"><div class="date">{date_text}<small>{time_text} UK</small></div>'
             f'<div class="teams"><div>{home}</div><div>{away}</div></div><div class="venue">{venue}</div></article>'
@@ -216,6 +261,8 @@ def main():
 
     table_html, stoke, team_count = build_table(standings)
     left_html, right_html, fixture_count = build_fixtures(matches, today)
+    result_html = build_latest_result(matches, today)
+    form_html = build_form(matches, today)
     rank, stoke_stats, gd = stoke
     stats_html = (
         '<div class="stat"><strong>' + str(rank) + ':a</strong><span>Placering</span></div>'
@@ -229,6 +276,8 @@ def main():
     document = replace_block(document, "TABLE", table_html)
     document = replace_block(document, "FIXTURES-LEFT", left_html)
     document = replace_block(document, "FIXTURES-RIGHT", right_html)
+    document = replace_block(document, "RESULT", result_html)
+    document = replace_block(document, "FORM", form_html)
     document = re.sub(
         r'(<div class="stats">).*?(</div></div></section>)',
         lambda m: m.group(1) + stats_html + m.group(2),

@@ -1,0 +1,28 @@
+/* Stoke supporter features */
+.next-match-card{display:grid;grid-template-columns:1fr auto;gap:22px;align-items:center;padding:clamp(22px,4vw,38px);background:linear-gradient(125deg,#2b1721,#171e2a 62%,#111923);border:1px solid #754052;border-radius:12px;box-shadow:0 18px 42px #0004}
+.next-match-card .match-label,.feature-kicker{font-size:10px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:#ff8195}
+.next-match-teams{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:12px 0}
+.next-match-teams strong{font-size:clamp(22px,4vw,36px);letter-spacing:-1px}
+.match-vs{font-size:12px;color:#aeb8c7;font-weight:900}
+.match-meta{color:#c3ccd8;font-size:13px}
+.countdown{display:grid;grid-template-columns:repeat(4,minmax(54px,1fr));gap:8px;min-width:min(100%,300px)}
+.countdown div{background:#080d15a8;border:1px solid #ffffff20;border-radius:8px;padding:13px 8px;text-align:center}
+.countdown strong{display:block;font-size:clamp(21px,3vw,30px);font-variant-numeric:tabular-nums;color:#fff}
+.countdown span{display:block;font-size:9px;color:#aeb8c7;text-transform:uppercase;letter-spacing:1px;margin-top:3px}
+.result-note{margin-top:12px;color:#aeb8c7;font-size:12px;line-height:1.6}
+.table-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 16px}
+.table-tools input{min-width:190px;flex:1;background:#0d131d;color:#fff;border:1px solid #3b485b;border-radius:999px;padding:10px 14px;font:inherit;font-size:12px}
+.zone-filter{border:1px solid #3b485b;background:#141d29;color:#e5eaf1;border-radius:999px;padding:9px 13px;font-size:11px;font-weight:800;cursor:pointer}
+.zone-filter.active{border-color:#fff;background:#e4e9f0;color:#101722}
+tr.zone-promotion{background:#174d3b66!important}tr.zone-playoff{background:#8a672333!important}tr.zone-relegation{background:#8f263b55!important}
+tr.zone-promotion td:first-child{box-shadow:inset 4px 0 #48c78e}tr.zone-playoff td:first-child{box-shadow:inset 4px 0 #e7bd59}tr.zone-relegation td:first-child{box-shadow:inset 4px 0 #f06b7e}
+.zone-legend{display:flex;gap:14px;flex-wrap:wrap;color:#c3ccd8;font-size:11px;margin:12px 0}
+.zone-legend span{display:inline-flex;align-items:center;gap:7px}.zone-dot{width:9px;height:9px;border-radius:2px;display:inline-block}.zone-dot.promotion{background:#48c78e}.zone-dot.playoff{background:#e7bd59}.zone-dot.relegation{background:#f06b7e}
+.table-scroll th[role=button]{cursor:pointer}.table-scroll th[role=button]:hover{background:#ed2449}
+.feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.feature-card{background:linear-gradient(145deg,#202a39,#131b27);border:1px solid #354256;border-radius:10px;padding:21px}
+.feature-card h3{font-size:17px;margin:7px 0 9px}.feature-card p,.feature-card li{font-size:13px;color:#c1cad6;line-height:1.7}
+.feature-card ul{padding-left:18px;margin:10px 0}.feature-card a{color:#ff91a2;text-decoration:underline;text-underline-offset:3px}
+.stat-unavailable{font-size:22px!important;color:#d9e0e9!important}.stat-unavailable small{display:block;font-size:10px;color:#aeb8c7;font-weight:500;line-height:1.5;margin-top:7px}
+.form-strip{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.form-pill{border:1px solid #47556a;border-radius:6px;padding:8px 11px;color:#d7deea;font-size:11px}
+@media(max-width:720px){.next-match-card{grid-template-columns:1fr}.countdown{min-width:0}.feature-grid{grid-template-columns:1fr}.table-tools input{flex-basis:100%}}
