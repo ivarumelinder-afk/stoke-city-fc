@@ -152,6 +152,7 @@ def parse_season_statistics(goals_csv, table_csv):
         raise RuntimeError("Målkällan saknar nödvändiga CSV-kolumner.")
 
     player_stats = {}
+    own_goals_for_stoke = 0
     for row in reader:
         if (
             row.get("competition") != "Championship"
@@ -160,6 +161,9 @@ def parse_season_statistics(goals_csv, table_csv):
         ):
             continue
         kind = (row.get("goal_kind") or "").strip().lower()
+        if kind in {"own goal", "own_goal"}:
+            own_goals_for_stoke += 1
+            continue
         if kind not in {"goal", "penalty"}:
             continue
         player = (row.get("scorer") or "").strip()
@@ -184,9 +188,10 @@ def parse_season_statistics(goals_csv, table_csv):
     team_goals = int(stoke_row["goals_for"])
     team_clean_sheets = int(stoke_row["clean_sheets"])
     player_goal_total = sum(values.get("goals", 0) for values in player_stats.values())
-    if player_goal_total != team_goals:
+    if player_goal_total + own_goals_for_stoke != team_goals:
         raise RuntimeError(
-            f"Spelarmålen ({player_goal_total}) stämmer inte med Stokes tabellmål ({team_goals}); statistikuppdateringen stoppas."
+            f"Spelarmål ({player_goal_total}) + självmål ({own_goals_for_stoke}) "
+            f"stämmer inte med Stokes tabellmål ({team_goals}); statistikuppdateringen stoppas."
         )
 
     last_match_date = max(
@@ -222,6 +227,7 @@ def parse_season_statistics(goals_csv, table_csv):
     return {
         "goals_players": top_scorers,
         "goals": top_goals,
+        "own_goals_for": own_goals_for_stoke,
         "assists_players": top_assist_players,
         "assists": top_assists,
         "clean_sheets_player": clean_sheets_player,
