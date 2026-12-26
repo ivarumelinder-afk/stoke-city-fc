@@ -60,7 +60,7 @@ class MatchDataTests(unittest.TestCase):
         stats = update_data.parse_season_statistics(scorers, clean_sheets, results)
         self.assertEqual(stats["goals_players"], ["George Hirst", "Jack McGlynn"])
         self.assertEqual(stats["goals"], 5)
-        self.assertEqual(stats["assists_player"], "Ethan Galbraith")
+        self.assertEqual(stats["assists_players"], ["Ethan Galbraith"])
         self.assertEqual(stats["assists"], 5)
         self.assertEqual(stats["clean_sheets"], 8)
         self.assertEqual(stats["form"], "LWLWD")
