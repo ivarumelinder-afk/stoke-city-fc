@@ -46,5 +46,10 @@ jobs:
           ids = re.findall(r'\bid="([^"]+)"', html)
           duplicates = sorted({item for item in ids if ids.count(item) > 1})
           assert not duplicates, f"Dubbla HTML-id:n: {duplicates}"
-          print("HTML-kopplingar och markörer OK")
+          assert '<div id="matchcenter-view" class="matchcenter-view" hidden' in html, "Matchcenter ska vara en dold separat vy"
+          assert 'id="matchcenter-open"' in html and 'id="matchcenter-close"' in html, "Saknar öppna/stäng-knapp"
+          assert '<dialog id="matchcenter-dialog"' not in html, "Matchcenter ska inte vara beroende av dialog.showModal"
+          js = Path("matchcenter.js").read_text(encoding="utf-8")
+          assert 'document.addEventListener("click"' in js and 'openView();' in js and 'closeView();' in js, "Saknar öppna/stäng-hantering"
+          print("HTML-kopplingar, Matchcenter-vy och uppdateringsmarkörer OK")
           PY

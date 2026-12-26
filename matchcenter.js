@@ -221,39 +221,70 @@
   }
   function init() {
     const root = document.getElementById("matchcenter-list");
-    const dialog = document.getElementById("matchcenter-dialog");
+    const view = document.getElementById("matchcenter-view");
     const openButton = document.getElementById("matchcenter-open");
     const closeButton = document.getElementById("matchcenter-close");
-    if (!root || !dialog || !openButton) return;
+    if (!root || !view || !openButton || !closeButton) return;
     let pollTimer = null;
     let hasLoaded = false;
+    let previousScrollY = 0;
+    const isOpen = () => !view.hidden;
     const startWatching = () => {
       if (pollTimer !== null) return;
       if (!hasLoaded || !window.__STOKE_MATCHES__) fetchMatches();
       hasLoaded = true;
-      pollTimer = window.setInterval(fetchMatches, POLL_MS);
+      pollTimer = window.setInterval(() => { if (isOpen()) fetchMatches(); }, POLL_MS);
     };
     const stopWatching = () => {
       if (pollTimer !== null) window.clearInterval(pollTimer);
       pollTimer = null;
     };
-    openButton.addEventListener("click", () => {
-      if (!dialog.open) dialog.showModal();
+    const openView = () => {
+      if (isOpen()) return;
+      previousScrollY = window.scrollY || window.pageYOffset || 0;
+      view.hidden = false;
+      view.classList.add("is-open");
+      document.body.classList.add("matchcenter-active");
       openButton.setAttribute("aria-expanded", "true");
+      document.getElementById("nav")?.classList.remove("open");
+      closeButton.focus();
       startWatching();
-    });
-    closeButton?.addEventListener("click", () => dialog.close());
-    dialog.addEventListener("close", () => {
+    };
+    const closeView = () => {
+      if (!isOpen()) return;
+      view.classList.remove("is-open");
+      view.hidden = true;
+      document.body.classList.remove("matchcenter-active");
       openButton.setAttribute("aria-expanded", "false");
       stopWatching();
+      window.scrollTo(0, previousScrollY);
       openButton.focus();
+    };
+    document.addEventListener("click", event => {
+      if (event.target.closest && event.target.closest("#matchcenter-open")) {
+        event.preventDefault();
+        openView();
+      } else if (event.target.closest && event.target.closest("#matchcenter-close")) {
+        event.preventDefault();
+        closeView();
+      }
     });
-    dialog.addEventListener("click", event => {
-      if (event.target === dialog) dialog.close();
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && isOpen()) {
+        event.preventDefault();
+        closeView();
+      }
+      if (event.key === "Tab" && isOpen()) {
+        const focusable = Array.from(view.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter(element => !element.hidden);
+        if (!focusable.length) { event.preventDefault(); view.focus(); return; }
+        const first = focusable[0], last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      }
     });
     document.getElementById("matchcenter-refresh")?.addEventListener("click", fetchMatches);
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && dialog.open) fetchMatches();
+      if (!document.hidden && isOpen()) fetchMatches();
     });
     openButton.setAttribute("aria-expanded", "false");
   }
