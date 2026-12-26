@@ -1,6 +1,9 @@
 name: Uppdatera Stoke-sidan
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
   schedule:
     - cron: "20 6 * * *"
 permissions:
