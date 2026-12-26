@@ -147,7 +147,7 @@ def parse_season_statistics(scorers_html, clean_sheets_html, results_html):
                 goal_rows.append((player, number(cells[-1])))
         elif 5 <= len(cells) <= 6:
             player = cells[1].strip() if has_rank or not first else first
-            player = re.sub(r"\\s+Stoke(?: City)?$", "", player, flags=re.I).strip()
+            player = re.sub(r"\s+Stoke(?: City)?$", "", player, flags=re.I).strip()
             if player and player.lower() not in {"stoke", "stoke city"}:
                 assist_rows.append((player, number(cells[-1])))
 
