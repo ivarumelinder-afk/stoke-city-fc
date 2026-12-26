@@ -10,8 +10,8 @@ from zoneinfo import ZoneInfo
 
 FIXTURES_URL = "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/en.2.json"
 TABLE_URL = "https://footballdata.cn/leagues/12/efl-championship/fixtures"
-SCORERS_URL = "https://www.topscorersfootball.com/efl-championship"
-CLEAN_SHEETS_URL = "https://tactix.football/blog/championship-top-scorers"
+SCORERS_URL = "https://tactix.football/blog/championship-top-scorers"
+CLEAN_SHEETS_URL = SCORERS_URL
 RESULTS_URL = "https://www.11v11.com/teams/stoke-city/tab/matches/"
 INDEX = "index.html"
 STOKE = "Stoke City FC"
@@ -19,16 +19,20 @@ MONTHS = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", 
 
 
 class TableParser(HTMLParser):
-    """Plockar ut tabellrader ur sidans vanliga HTML-tabeller."""
+    """Plockar ut både alla tabellrader och rader per HTML-tabell."""
     def __init__(self):
         super().__init__()
         self.rows = []
+        self.tables = []
+        self.table = None
         self.row = None
         self.cell = None
 
     def handle_starttag(self, tag, attrs):
         tag = tag.lower()
-        if tag == "tr":
+        if tag == "table":
+            self.table = []
+        elif tag == "tr":
             self.row = []
         elif tag in ("td", "th") and self.row is not None:
             self.cell = []
@@ -47,8 +51,13 @@ class TableParser(HTMLParser):
         elif tag == "tr" and self.row is not None:
             if self.row:
                 self.rows.append(self.row)
+                if self.table is not None:
+                    self.table.append(self.row)
             self.row = None
             self.cell = None
+        elif tag == "table" and self.table is not None:
+            self.tables.append(self.table)
+            self.table = None
 
 
 def fetch_text(url):
@@ -132,31 +141,26 @@ def fetch_standings():
 
 
 
-def parse_season_statistics(scorers_html, clean_sheets_html, results_html):
-    """Hämta alla Stoke-ledare och de fem senaste ligamatcherna från publika tabeller."""
+def parse_season_statistics(scorers_html, clean_sheets_html, results_html=None):
+    """Läs Stoke-ledarna ur TACTIX separata tabeller och kontrollera källans struktur."""
     scorers_parser = TableParser()
     scorers_parser.feed(scorers_html)
-    goal_rows = []
-    assist_rows = []
-    for cells in scorers_parser.rows:
-        joined = " ".join(cells).lower()
-        if "stoke" not in joined:
-            continue
-        first = cells[0].strip() if cells else ""
-        has_rank = bool(re.fullmatch(r"\d+\.?", first))
-        if len(cells) >= 7:
-            player = cells[1].strip() if has_rank or not first else first
-            player = re.sub(r"\s+Stoke(?: City)?$", "", player, flags=re.I).strip()
-            if player and player.lower() not in {"stoke", "stoke city"}:
-                goal_rows.append((player, number(cells[-1])))
-        elif 5 <= len(cells) <= 6:
-            player = cells[1].strip() if has_rank or not first else first
-            player = re.sub(r"\s+Stoke(?: City)?$", "", player, flags=re.I).strip()
-            if player and player.lower() not in {"stoke", "stoke city"}:
-                assist_rows.append((player, number(cells[-1])))
+    if len(scorers_parser.tables) < 2:
+        raise RuntimeError("TACTIX-sidan saknar mål- och assisttabeller.")
 
+    def stoke_rows(table):
+        rows = []
+        for cells in table:
+            if len(cells) >= 5 and cells[2].strip().lower() == "stoke city":
+                player = cells[1].strip()
+                if player:
+                    rows.append((player, number(cells[3])))
+        return rows
+
+    goal_rows = stoke_rows(scorers_parser.tables[0])
+    assist_rows = stoke_rows(scorers_parser.tables[1])
     if not goal_rows or not assist_rows:
-        raise RuntimeError("TopScorersFootball saknar Stoke-spelarnas mål- eller assistuppgifter.")
+        raise RuntimeError("TACTIX-tabellerna saknar Stoke-spelarnas mål eller assist.")
     top_goals = max(value for _, value in goal_rows)
     top_scorers = sorted({name for name, value in goal_rows if value == top_goals})
     top_assists = max(value for _, value in assist_rows)
@@ -166,24 +170,28 @@ def parse_season_statistics(scorers_html, clean_sheets_html, results_html):
     clean_parser.feed(clean_sheets_html)
     clean_sheets = None
     for cells in clean_parser.rows:
-        if len(cells) >= 4 and "johansson" in cells[1].lower() and cells[2].strip().lower() == "stoke city":
+        if len(cells) >= 5 and "johansson" in cells[1].lower() and cells[2].strip().lower() == "stoke city":
             clean_sheets = number(cells[3])
             break
     if clean_sheets is None or not 0 <= clean_sheets <= 22:
         raise RuntimeError("TACTIX-tabellen saknar ett rimligt antal hållna nollor för Viktor Johansson.")
 
-    results_parser = TableParser()
-    results_parser.feed(results_html)
-    results = []
-    for cells in results_parser.rows:
-        if len(cells) < 5:
-            continue
-        result = cells[2].strip().upper()
-        competition = cells[-1].strip().lower()
-        if result in {"W", "D", "L"} and "league championship" in competition:
-            results.append(result)
-    if len(results) < 5:
-        raise RuntimeError("Resultatkällan innehåller färre än fem verifierade ligamatcher.")
+    form = ""
+    if results_html:
+        results_parser = TableParser()
+        results_parser.feed(results_html)
+        results = []
+        for cells in results_parser.rows:
+            if len(cells) < 5:
+                continue
+            result = cells[2].strip().upper()
+            competition = cells[-1].strip().lower()
+            if result in {"W", "D", "L"} and "league championship" in competition:
+                results.append(result)
+        if len(results) < 5:
+            raise RuntimeError("Resultatkällan innehåller färre än fem verifierade ligamatcher.")
+        form = "".join(results[-5:])
+
     return {
         "goals_players": top_scorers,
         "goals": top_goals,
@@ -191,15 +199,12 @@ def parse_season_statistics(scorers_html, clean_sheets_html, results_html):
         "assists": top_assists,
         "clean_sheets_player": "Viktor Johansson",
         "clean_sheets": clean_sheets,
-        "form": "".join(results[-5:]),
+        "form": form,
     }
 
 def fetch_season_statistics():
-    return parse_season_statistics(
-        fetch_text(SCORERS_URL),
-        fetch_text(CLEAN_SHEETS_URL),
-        fetch_text(RESULTS_URL),
-    )
+    tactix_html = fetch_text(SCORERS_URL)
+    return parse_season_statistics(tactix_html, tactix_html)
 
 
 def build_season_stats(stats):
@@ -386,12 +391,11 @@ def main():
     table_html, stoke, team_count = build_table(standings)
     left_html, right_html, fixture_count = build_fixtures(matches, today)
     result_html = build_latest_result(matches, today)
-    form_html = None
+    form_html = build_form(matches, today)
     season_stats = None
     try:
         season_stats = fetch_season_statistics()
-        form_html = build_season_form(season_stats["form"])
-        print("Hämtade säsongsstatistik från TopScorersFootball, Wikipedia och 11v11.")
+        print("Hämtade säsongsstatistik från TACTIX.")
     except Exception as error:
         print("VARNING: Säsongsstatistiken kunde inte uppdateras: " + str(error))
     rank, stoke_stats, gd = stoke
@@ -411,7 +415,7 @@ def main():
     if season_stats:
         document = replace_block(document, "SEASON-STATS", build_season_stats(season_stats))
         document = replace_block(document, "SEASON-STATS-SOURCE", build_season_stats_source())
-        document = replace_block(document, "FORM", form_html)
+    document = replace_block(document, "FORM", form_html)
     document = re.sub(
         r'(<div class="stats">).*?(</div></div></section>)',
         lambda m: m.group(1) + stats_html + m.group(2),
