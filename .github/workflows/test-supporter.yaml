@@ -24,6 +24,8 @@ jobs:
         run: python -m py_compile update_data.py
       - name: Kontrollera JavaScript-syntax
         run: node --check supporter.js
+      - name: Testa längd och vikt i spelarprofiler
+        run: node tests/test_player_measurements.js
       - name: Testa resultat och lagform med exempeldata
         run: python -m unittest discover -s tests -v
       - name: Kontrollera HTML-kopplingar och uppdateringsmarkörer
