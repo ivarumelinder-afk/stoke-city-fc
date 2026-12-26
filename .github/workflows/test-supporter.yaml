@@ -2,7 +2,11 @@ name: Testa supporterfunktioner
 on:
   push:
     branches:
+      - main
       - feature/supporter-experience
+  pull_request:
+    branches:
+      - main
 permissions:
   contents: read
 jobs:
