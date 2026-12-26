@@ -119,6 +119,18 @@
 
   
   const PLAYER_FACTS = {"Viktor Johansson":["1998-09-14","Stockholm","Rotherham United"],"Ben Johnson":["2000-01-24","Waltham Forest","Ipswich Town"],"Aaron Cresswell":["1989-12-15","Liverpool","West Ham United"],"Ben Pearson":["1995-01-04","Oldham","Bournemouth"],"Luke Graham":["2004-02-11","Perth","Dundee"],"Svante Ingelsson":["1998-06-14","Kalmar","Sheffield Wednesday"],"Jack McGlynn":["2003-07-07","Middle Village","Houston Dynamo"],"Ethan Galbraith":["2001-05-11","Belfast","Swansea City"],"Róbert Boženík":["1999-11-18","Terchová","Boavista"],"Bae Jun-Ho":["2003-08-21","Daegu","Daejeon Hana Citizen"],"Lamine Cissé":["2003-02-15","Créteil","Bastia"],"Justin Devenny":["2003-10-11","Irvine","Crystal Palace"],"Ato Ampah":["2006-04-22","Accra","Chelsea"],"George Hirst":["1999-02-15","Sheffield","Ipswich Town"],"Ben Wilmot":["1999-11-04","Stevenage","Watford"],"Eric Bocat":["1999-07-16","Paris","Sint-Truiden"],"Bosun Lawal":["2003-05-30","Dublin","Celtic"],"Tomáš Rigo":["2002-07-03","Poprad","Baník Ostrava"],"Sam Gallagher":["1995-09-15","Crediton","Blackburn Rovers"],"Luca Bombino":["2006-07-10","Saugus","San Diego FC"],"Junior Tchamadeu":["2003-12-22","Redbridge","Colchester United"],"Ben Gibson":["1993-01-15","Nunthorpe","Norwich City"],"Josh Griffiths":["2001-09-05","Hereford","West Bromwich Albion"],"Djibril Soumaré":["2003-01-07","Dakar","Sporting Braga"],"Frank Fielding":["1988-04-04","Blackburn","Millwall"],"Maksym Talovierov":["2000-06-28","Nalchik","Plymouth Argyle"],"Million Manhoef":["2002-01-03","Beemster","Vitesse"],"Freddie Anderson":["2006-10-13","","Manchester City"],"Caleb Clothier":["2007-07-26","","Zürich"],"Laurence Giani":["2008-03-11","","Uppgift saknas"],"Tyler Martin":["2007-12-25","","Liverpool"]};
+  const PLAYER_MEASUREMENTS = {
+    "Viktor Johansson":[186,72],"Ben Johnson":[175,67],"Aaron Cresswell":[170,66],
+    "Ben Pearson":[166,71],"Luke Graham":[182,77],"Svante Ingelsson":[189,83],
+    "Jack McGlynn":[183,73],"Ethan Galbraith":[175,70],"Róbert Boženík":[188,81],
+    "Bae Jun-Ho":[180,70],"Lamine Cissé":[182,63],"Justin Devenny":[184,79],
+    "Ato Ampah":[178,67],"George Hirst":[191,70],"Ben Wilmot":[188,80],
+    "Eric Bocat":[182,71],"Bosun Lawal":[188,79],"Tomáš Rigo":[184,76],
+    "Sam Gallagher":[193,75],"Luca Bombino":[183,73],"Junior Tchamadeu":[180,72],
+    "Ben Gibson":[185,78],"Josh Griffiths":[185,71],"Djibril Soumaré":[185,70],
+    "Frank Fielding":[185,75],"Maksym Talovierov":[187,73],"Million Manhoef":[179,71]
+  };
+
   function playerAge(dob) {
     if (!dob) return "";
     const [year, month, day] = dob.split("-").map(Number);
@@ -204,10 +216,10 @@
       source.textContent = "Officiell spelartrupp hos Stoke City";
       body.append(source);
       const register = document.createElement("a");
-      register.href = "https://tactix.football/blog/championship-top-scorers";
+      register.href = "https://www.footballsquads.co.uk/eng/2026-2027/flcham/stoke.htm";
       register.target = "_blank";
       register.rel = "noopener noreferrer";
-      register.textContent = "Källa för mål, assist och hållna nollor · TACTIX";
+      register.textContent = "Källa för längd, vikt och truppuppgifter · FootballSquads";
       body.append(register);
       dialog.showModal();
     };
