@@ -45,7 +45,8 @@ class MatchDataTests(unittest.TestCase):
         rows += ["Championship,2026,Stoke City,Jack McGlynn,goal,2026-12-19"] * 4
         rows += ["Championship,2026,Stoke City,Jack McGlynn,penalty,2026-12-19"]
         rows += [
-            "Championship,2026,Stoke City,Ben Wilmot,own_goal,2026-12-19",
+            "Championship,2026,Stoke City,Opposition Player One,own goal,2026-12-19",
+            "Championship,2026,Stoke City,Opposition Player Two,own goal,2026-12-19",
             "Championship,2026,Portsmouth,Other Player,goal,2026-12-19",
             "Premier League,2026,Stoke City,Other Player,goal,2026-12-19",
         ]
@@ -57,6 +58,7 @@ class MatchDataTests(unittest.TestCase):
         stats = update_data.parse_season_statistics("\n".join(rows), table)
         self.assertEqual(stats["goals_players"], ["George Hirst", "Jack McGlynn"])
         self.assertEqual(stats["goals"], 5)
+        self.assertEqual(stats["own_goals_for"], 2)
         self.assertEqual(stats["assists_players"], ["Ethan Galbraith"])
         self.assertEqual(stats["assists"], 5)
         self.assertEqual(stats["clean_sheets"], 8)
