@@ -168,6 +168,7 @@
       const number = $(".number", card)?.textContent.trim() || "—";
       const position = card.dataset.position || "Position saknas";
       const facts = PLAYER_FACTS[name] || [];
+      const measurements = PLAYER_MEASUREMENTS[name] || [];
       const stats = findStats(name);
       title.textContent = name;
       body.replaceChildren();
@@ -175,7 +176,6 @@
       const details = document.createElement("div");
       details.className = "profile-grid";
       body.append(details);
-      const oldBody = body;
       const appendMetric = (label, value, unit="") => {
         const row = document.createElement("div");
         row.className = "profile-metric";
@@ -191,15 +191,15 @@
       appendMetric("Födelsedatum", facts[0] || "");
       appendMetric("Ålder", playerAge(facts[0]) ? playerAge(facts[0]) + " år" : "");
       appendMetric("Födelseort", facts[1] || "");
-      appendMetric("Längd", card.dataset.height || "");
-      appendMetric("Vikt", card.dataset.weight || "");
+      appendMetric("Längd", measurements[0], " cm");
+      appendMetric("Vikt", measurements[1], " kg");
       appendMetric("Mål i ligan", stats.goals);
       appendMetric("Assist i ligan", stats.assists);
       appendMetric("Hållna nollor", stats.clean_sheets);
       const note = document.createElement("p");
       note.className = "profile-note";
       const statsMeta = window.STOKE_PLAYER_STATS?.meta || {};
-      note.textContent = "Mål: öppna matchdata t.o.m. " + (statsMeta.goals_updated_through || "—") +
+      note.textContent = "Längd och vikt enligt FootballSquads 2026/27. Mål: öppna matchdata t.o.m. " + (statsMeta.goals_updated_through || "—") +
         ". Assist och hållna nollor: t.o.m. " + (statsMeta.assists_updated_through || "—") +
         ". Ej verifierade värden räknas inte som noll.";
       body.append(note);
