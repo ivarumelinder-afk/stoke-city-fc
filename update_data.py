@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 FIXTURES_URL = "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/en.2.json"
 TABLE_URL = "https://footballdata.cn/leagues/12/efl-championship/fixtures"
 SCORERS_URL = "https://www.topscorersfootball.com/efl-championship"
-CLEAN_SHEETS_URL = "https://en.wikipedia.org/wiki/2026%E2%80%9327_EFL_Championship"
+CLEAN_SHEETS_URL = "https://tactix.football/blog/championship-top-scorers"
 RESULTS_URL = "https://www.11v11.com/teams/stoke-city/tab/matches/"
 INDEX = "index.html"
 STOKE = "Stoke City FC"
@@ -139,10 +139,10 @@ def parse_season_statistics(scorers_html, clean_sheets_html, results_html):
         if "stoke" not in joined:
             continue
         first = cells[0].strip() if cells else ""
-        has_rank = bool(re.fullmatch(r"\\d+\\.?", first))
+        has_rank = bool(re.fullmatch(r"\d+\.?", first))
         if len(cells) >= 7:
             player = cells[1].strip() if has_rank or not first else first
-            player = re.sub(r"\\s+Stoke(?: City)?$", "", player, flags=re.I).strip()
+            player = re.sub(r"\s+Stoke(?: City)?$", "", player, flags=re.I).strip()
             if player and player.lower() not in {"stoke", "stoke city"}:
                 goal_rows.append((player, number(cells[-1])))
         elif 5 <= len(cells) <= 6:
@@ -162,12 +162,11 @@ def parse_season_statistics(scorers_html, clean_sheets_html, results_html):
     clean_parser.feed(clean_sheets_html)
     clean_sheets = None
     for cells in clean_parser.rows:
-        joined = " ".join(cells).lower()
-        if "viktor johansson" in joined and "stoke city" in joined:
-            clean_sheets = number(cells[-1])
+        if len(cells) >= 4 and "johansson" in cells[1].lower() and cells[2].strip().lower() == "stoke city":
+            clean_sheets = number(cells[3])
             break
-    if clean_sheets is None:
-        raise RuntimeError("Championship-tabellen saknar Viktor Johanssons nollor.")
+    if clean_sheets is None or not 0 <= clean_sheets <= 22:
+        raise RuntimeError("TACTIX-tabellen saknar ett rimligt antal hållna nollor för Viktor Johansson.")
 
     results_parser = TableParser()
     results_parser.feed(results_html)
@@ -220,7 +219,7 @@ def build_season_stats_source():
         'Mål och assist: <a href="' + SCORERS_URL +
         '" target="_blank" rel="noopener noreferrer">TopScorersFootball</a>. '
         'Hållna nollor: <a href="' + CLEAN_SHEETS_URL +
-        '" target="_blank" rel="noopener noreferrer">Championshipsäsongen på Wikipedia</a> (data t.o.m. 19 dec 2026). '
+        '" target="_blank" rel="noopener noreferrer">TACTIX – Championship clean sheets</a> (data t.o.m. 19 dec 2026). '
         'Form: <a href="' + RESULTS_URL +
         '" target="_blank" rel="noopener noreferrer">11v11 – Stoke Citys matchresultat</a>.'
     )
