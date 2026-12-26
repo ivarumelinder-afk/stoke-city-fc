@@ -10,6 +10,9 @@ from zoneinfo import ZoneInfo
 
 FIXTURES_URL = "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/en.2.json"
 TABLE_URL = "https://footballdata.cn/leagues/12/efl-championship/fixtures"
+SCORERS_URL = "https://www.topscorersfootball.com/efl-championship"
+CLEAN_SHEETS_URL = "https://en.wikipedia.org/wiki/2026%E2%80%9327_EFL_Championship"
+RESULTS_URL = "https://www.11v11.com/teams/stoke-city/tab/matches/"
 INDEX = "index.html"
 STOKE = "Stoke City FC"
 MONTHS = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"]
@@ -122,6 +125,108 @@ def fetch_standings():
         "Kunde inte hitta en komplett Championship-tabell med 24 lag och Stoke City. "
         "Den gamla tabellen lämnas orörd."
     )
+
+
+
+def parse_season_statistics(scorers_html, clean_sheets_html, results_html):
+    """Hämta Stoke-ledare och de fem senaste ligamatcherna från publika resultattabeller."""
+    scorers_parser = TableParser()
+    scorers_parser.feed(scorers_html)
+    goal_rows = []
+    assist_rows = []
+    for cells in scorers_parser.rows:
+        joined = " ".join(cells).lower()
+        if "stoke" not in joined:
+            continue
+        if len(cells) >= 7 and ("george hirst" in joined or "jack mcglynn" in joined):
+            player = next((name for name in ("George Hirst", "Jack McGlynn") if name.lower() in joined), None)
+            if player:
+                goal_rows.append((player, number(cells[-1])))
+        if "ethan galbraith" in joined and len(cells) >= 5:
+            assist_rows.append(("Ethan Galbraith", number(cells[-1])))
+
+    if not goal_rows or not assist_rows:
+        raise RuntimeError("TopScorersFootball saknar Stoke-spelarnas mål- eller assistuppgifter.")
+    top_goals = max(value for _, value in goal_rows)
+    top_scorers = sorted({name for name, value in goal_rows if value == top_goals})
+    top_assists = max(value for _, value in assist_rows)
+
+    clean_parser = TableParser()
+    clean_parser.feed(clean_sheets_html)
+    clean_sheets = None
+    for cells in clean_parser.rows:
+        joined = " ".join(cells).lower()
+        if "viktor johansson" in joined and "stoke city" in joined:
+            clean_sheets = number(cells[-1])
+            break
+    if clean_sheets is None:
+        raise RuntimeError("Championship-tabellen saknar Viktor Johanssons nollor.")
+
+    results_parser = TableParser()
+    results_parser.feed(results_html)
+    results = []
+    for cells in results_parser.rows:
+        if len(cells) < 5:
+            continue
+        result = cells[2].strip().upper()
+        competition = cells[-1].strip().lower()
+        if result in {"W", "D", "L"} and "league championship" in competition:
+            results.append(result)
+    if len(results) < 5:
+        raise RuntimeError("Resultatkällan innehåller färre än fem verifierade ligamatcher.")
+    return {
+        "goals_players": top_scorers,
+        "goals": top_goals,
+        "assists_player": "Ethan Galbraith",
+        "assists": top_assists,
+        "clean_sheets_player": "Viktor Johansson",
+        "clean_sheets": clean_sheets,
+        "form": "".join(results[-5:]),
+    }
+
+
+def fetch_season_statistics():
+    return parse_season_statistics(
+        fetch_text(SCORERS_URL),
+        fetch_text(CLEAN_SHEETS_URL),
+        fetch_text(RESULTS_URL),
+    )
+
+
+def build_season_stats(stats):
+    form_labels = {"W": "V", "D": "O", "L": "F"}
+    form_display = " ".join(form_labels[result] for result in stats["form"])
+    cards = [
+        (" & ".join(stats["goals_players"]), str(stats["goals"]) + " mål var", "Flest mål"),
+        (stats["assists_player"], str(stats["assists"]) + " assist", "Flest assist"),
+        (stats["clean_sheets_player"], str(stats["clean_sheets"]) + " nollor", "Flest nollor · Championship"),
+        (form_display, "Senaste fem ligamatcherna · äldst → nyast", "Lagets form"),
+    ]
+    return "".join(
+        '<div class="stat"><strong>' + escape(value) + '<small>' + escape(detail) +
+        '</small></strong><span>' + escape(label) + '</span></div>'
+        for value, detail, label in cards
+    )
+
+
+def build_season_stats_source():
+    return (
+        'Mål och assist: <a href="' + SCORERS_URL +
+        '" target="_blank" rel="noopener noreferrer">TopScorersFootball</a>. '
+        'Hållna nollor: <a href="' + CLEAN_SHEETS_URL +
+        '" target="_blank" rel="noopener noreferrer">Championshipsäsongen på Wikipedia</a>. '
+        'Form: <a href="' + RESULTS_URL +
+        '" target="_blank" rel="noopener noreferrer">11v11 – Stoke Citys matchresultat</a>.'
+    )
+
+
+def build_season_form(form):
+    labels = {"W": ("V", "Vinst"), "D": ("O", "Oavgjort"), "L": ("F", "Förlust")}
+    pills = []
+    for result in form:
+        short, title = labels[result]
+        pills.append('<span class="form-pill" title="' + title + '">' + short + '</span>')
+    return '<span class="form-pill">Senaste fem ligamatcherna (äldst → nyast):</span>' + "".join(pills)
 
 
 def replace_block(document, name, content):
@@ -272,7 +377,14 @@ def main():
     table_html, stoke, team_count = build_table(standings)
     left_html, right_html, fixture_count = build_fixtures(matches, today)
     result_html = build_latest_result(matches, today)
-    form_html = build_form(matches, today)
+    form_html = None
+    season_stats = None
+    try:
+        season_stats = fetch_season_statistics()
+        form_html = build_season_form(season_stats["form"])
+        print("Hämtade säsongsstatistik från TopScorersFootball, Wikipedia och 11v11.")
+    except Exception as error:
+        print("VARNING: Säsongsstatistiken kunde inte uppdateras: " + str(error))
     rank, stoke_stats, gd = stoke
     stats_html = (
         '<div class="stat"><strong>' + str(rank) + ':a</strong><span>Placering</span></div>'
@@ -287,7 +399,10 @@ def main():
     document = replace_block(document, "FIXTURES-LEFT", left_html)
     document = replace_block(document, "FIXTURES-RIGHT", right_html)
     document = replace_block(document, "RESULT", result_html)
-    document = replace_block(document, "FORM", form_html)
+    if season_stats:
+        document = replace_block(document, "SEASON-STATS", build_season_stats(season_stats))
+        document = replace_block(document, "SEASON-STATS-SOURCE", build_season_stats_source())
+        document = replace_block(document, "FORM", form_html)
     document = re.sub(
         r'(<div class="stats">).*?(</div></div></section>)',
         lambda m: m.group(1) + stats_html + m.group(2),
