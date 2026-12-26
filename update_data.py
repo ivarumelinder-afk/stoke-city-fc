@@ -13,8 +13,8 @@ from zoneinfo import ZoneInfo
 FIXTURES_URL = "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/en.2.json"
 TABLE_URL = "https://footballdata.cn/leagues/12/efl-championship/fixtures"
 GOALS_URL = "https://raw.githubusercontent.com/nightlydata-official/english-football-analytics-open-data/main/data/goals.csv"
+TABLE_STATS_URL = "https://raw.githubusercontent.com/nightlydata-official/english-football-analytics-open-data/main/data/table.csv"
 STATS_URL = "https://matchdaynightly.com/championship/stats"
-ASSISTS_URL = "https://matchdaynightly.com/championship/stats/assists"
 RESULTS_URL = "https://www.11v11.com/teams/stoke-city/tab/matches/"
 INDEX = "index.html"
 STOKE = "Stoke City FC"
@@ -144,7 +144,7 @@ def fetch_standings():
 
 
 
-def parse_season_statistics(goals_csv):
+def parse_season_statistics(goals_csv, table_csv):
     """Räkna Stoke-spelarnas ligamål ur den öppna Championship-händelsedatabasen."""
     reader = csv.DictReader(io.StringIO(goals_csv))
     required = {"competition", "season", "club", "scorer", "goal_kind"}
@@ -171,6 +171,32 @@ def parse_season_statistics(goals_csv):
     if not player_stats:
         raise RuntimeError("Målkällan innehåller inga verifierade Stoke-mål för Championship 2026/27.")
 
+    table_reader = csv.DictReader(io.StringIO(table_csv))
+    table_required = {"competition", "club", "goals_for", "clean_sheets"}
+    if not table_reader.fieldnames or not table_required.issubset(set(table_reader.fieldnames)):
+        raise RuntimeError("Tabellkällan saknar nödvändiga Championship-kolumner.")
+    stoke_row = next(
+        (row for row in table_reader if row.get("competition") == "Championship" and row.get("club") == "Stoke City"),
+        None,
+    )
+    if stoke_row is None:
+        raise RuntimeError("Tabellkällan saknar Stoke City.")
+    team_goals = int(stoke_row["goals_for"])
+    team_clean_sheets = int(stoke_row["clean_sheets"])
+    player_goal_total = sum(values.get("goals", 0) for values in player_stats.values())
+    if player_goal_total != team_goals:
+        raise RuntimeError(
+            f"Spelarmålen ({player_goal_total}) stämmer inte med Stokes tabellmål ({team_goals}); statistikuppdateringen stoppas."
+        )
+
+    last_match_date = max(
+        row["date_uk"]
+        for row in csv.DictReader(io.StringIO(goals_csv))
+        if row.get("competition") == "Championship" and row.get("date_uk")
+    )
+    last_date = date.fromisoformat(last_match_date)
+    goals_updated_through = f"{last_date.day} {MONTHS[last_date.month - 1]} {last_date.year}"
+
     # Matchday Nightly publicerade assist- och nollstatistiken senast 21 dec 2026.
     # Dessa värden är tydligt daterade; de uppdateras inte via den öppna målkällan.
     assist_stats = {"Ethan Galbraith": 5, "Jack McGlynn": 4}
@@ -178,8 +204,11 @@ def parse_season_statistics(goals_csv):
         player_stats.setdefault(player, {})["assists"] = value
 
     clean_sheets_player = "Viktor Johansson"
-    clean_sheets = 8
-    player_stats.setdefault(clean_sheets_player, {})["clean_sheets"] = clean_sheets
+    # Den publicerade individuella målvaktslistan anger 8 för Johansson.
+    # Kontrollera samtidigt att lagets öppna tabell visar samma antal.
+    clean_sheets = 8 if team_clean_sheets == 8 else None
+    if clean_sheets is not None:
+        player_stats.setdefault(clean_sheets_player, {})["clean_sheets"] = clean_sheets
 
     top_goals = max(values["goals"] for values in player_stats.values() if "goals" in values)
     top_scorers = sorted(
@@ -198,13 +227,16 @@ def parse_season_statistics(goals_csv):
         "clean_sheets_player": clean_sheets_player,
         "clean_sheets": clean_sheets,
         "player_stats": player_stats,
+        "goals_updated_through": goals_updated_through,
+        "complete_goals": True,
         "form": "",
     }
 
 
 def fetch_season_statistics():
     goals_csv = fetch_text(GOALS_URL)
-    return parse_season_statistics(goals_csv)
+    table_csv = fetch_text(TABLE_STATS_URL)
+    return parse_season_statistics(goals_csv, table_csv)
 
 
 def build_season_stats(stats):
@@ -228,8 +260,8 @@ def build_player_stats_script(stats):
     payload = {
         "players": stats.get("player_stats", {}),
         "meta": {
-            "complete_goals": True,
-            "goals_updated_through": "19 dec 2026",
+            "complete_goals": stats.get("complete_goals", False),
+            "goals_updated_through": stats.get("goals_updated_through", "—"),
             "assists_updated_through": "21 dec 2026",
             "clean_sheets_updated_through": "21 dec 2026",
         },
@@ -239,10 +271,10 @@ def build_player_stats_script(stats):
 
 def build_season_stats_source():
     return (
-        'Mål: <a href="' + GOALS_URL +
-        '" target="_blank" rel="noopener noreferrer">Matchday Nightly – öppen matchdatabas</a> (t.o.m. 19 dec 2026). '
+        'Mål: <a href="https://github.com/nightlydata-official/english-football-analytics-open-data" '
+        'target="_blank" rel="noopener noreferrer">Matchday Nightly – öppen matchdatabas (CC BY 4.0)</a>. '
         'Assist och hållna nollor: <a href="' + STATS_URL +
-        '" target="_blank" rel="noopener noreferrer">Matchday Nightly – Championship-statistik</a> (t.o.m. 21 dec 2026). '
+        '" target="_blank" rel="noopener noreferrer">Matchday Nightly – Championship-statistik</a>. '
         'Spelaruppgifter: <a href="https://www.footballsquads.co.uk/eng/2026-2027/flcham/stoke.htm" target="_blank" rel="noopener noreferrer">FootballSquads 2026/27</a>.'
     )
 
