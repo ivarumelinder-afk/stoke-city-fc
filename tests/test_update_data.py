@@ -52,13 +52,14 @@ class MatchDataTests(unittest.TestCase):
         ]
         table = (
             "competition,club,goals_for,clean_sheets\n"
-            "Championship,Stoke City,10,8\n"
+            "Championship,Stoke City,12,8\n"
             "Championship,Portsmouth,20,5"
         )
         stats = update_data.parse_season_statistics("\n".join(rows), table)
         self.assertEqual(stats["goals_players"], ["George Hirst", "Jack McGlynn"])
         self.assertEqual(stats["goals"], 5)
         self.assertEqual(stats["own_goals_for"], 2)
+        self.assertNotIn("Opposition Player One", stats["player_stats"])
         self.assertEqual(stats["assists_players"], ["Ethan Galbraith"])
         self.assertEqual(stats["assists"], 5)
         self.assertEqual(stats["clean_sheets"], 8)
