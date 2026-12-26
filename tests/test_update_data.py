@@ -24,6 +24,9 @@ class MatchDataTests(unittest.TestCase):
         self.assertIn("Stoke City 0–2 Derby County", result)
         self.assertIn("OpenFootball", result)
 
+    def test_form_codes_for_stats_card_are_chronological(self):
+        self.assertEqual(update_data.build_form_codes(self.matches, self.today), "WDL")
+
     def test_form_is_chronological_and_uses_v_o_f(self):
         form = update_data.build_form(self.matches, self.today)
         self.assertIn("V</span>", form)
@@ -73,6 +76,8 @@ class MatchDataTests(unittest.TestCase):
         rendered = update_data.build_season_stats(stats)
         self.assertIn("Viktor Johansson", rendered)
         self.assertIn("—", rendered)
+        stats["form"] = "WDL"
+        self.assertIn("V O F", update_data.build_season_stats(stats))
         stats_without_clean_sheets = dict(stats)
         stats_without_clean_sheets["clean_sheets"] = None
         self.assertIn("Ej verifierat", update_data.build_season_stats(stats_without_clean_sheets))
