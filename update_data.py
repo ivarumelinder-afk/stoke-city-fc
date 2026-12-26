@@ -166,13 +166,24 @@ def parse_season_statistics(scorers_html, clean_sheets_html, results_html=None):
     top_assists = max(value for _, value in assist_rows)
     top_assist_players = sorted({name for name, value in assist_rows if value == top_assists})
 
+    # Behåll spelarvärdena individuellt så att spelarprofilerna kan visa verifierade siffror.
+    player_stats = {}
+    for name, goals in goal_rows:
+        player_stats.setdefault(name, {})["goals"] = goals
+    for name, assists in assist_rows:
+        player_stats.setdefault(name, {})["assists"] = assists
+
     clean_parser = TableParser()
     clean_parser.feed(clean_sheets_html)
-    clean_sheets = None
-    for cells in clean_parser.rows:
-        if len(cells) >= 5 and "johansson" in cells[1].lower() and cells[2].strip().lower() == "stoke city":
-            clean_sheets = number(cells[3])
-            break
+    clean_tables = clean_parser.tables
+    if len(clean_tables) < 4:
+        raise RuntimeError("TACTIX-sidan saknar tabellen för hållna nollor.")
+    clean_rows = stoke_rows(clean_tables[3])
+    for name, clean_sheets_value in clean_rows:
+        player_stats.setdefault(name, {})["clean_sheets"] = clean_sheets_value
+    clean_sheets = next(
+        (value for name, value in clean_rows if "johansson" in name.lower()), None
+    )
     if clean_sheets is None or not 0 <= clean_sheets <= 22:
         raise RuntimeError("TACTIX-tabellen saknar ett rimligt antal hållna nollor för Viktor Johansson.")
 
@@ -199,6 +210,7 @@ def parse_season_statistics(scorers_html, clean_sheets_html, results_html=None):
         "assists": top_assists,
         "clean_sheets_player": "Viktor Johansson",
         "clean_sheets": clean_sheets,
+        "player_stats": player_stats,
         "form": form,
     }
 
@@ -221,6 +233,12 @@ def build_season_stats(stats):
         '</small></strong><span>' + escape(label) + '</span></div>'
         for value, detail, label in cards
     )
+
+
+def build_player_stats_script(stats):
+    """Skriv verifierade spelarsiffror till en separat datafil i sidans HTML."""
+    payload = json.dumps(stats.get("player_stats", {}), ensure_ascii=False, separators=(",", ":"))
+    return "window.STOKE_PLAYER_STATS = " + payload + ";"
 
 
 def build_season_stats_source():
@@ -415,6 +433,7 @@ def main():
     if season_stats:
         document = replace_block(document, "SEASON-STATS", build_season_stats(season_stats))
         document = replace_block(document, "SEASON-STATS-SOURCE", build_season_stats_source())
+        document = replace_block(document, "PLAYER-STATS", build_player_stats_script(season_stats))
     document = replace_block(document, "FORM", form_html)
     document = re.sub(
         r'(<div class="stats">).*?(</div></div></section>)',
