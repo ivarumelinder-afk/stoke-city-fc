@@ -148,10 +148,11 @@
       .replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ")
       .trim().replace(/\s+/g, " ");
     const findStats = name => {
-      const all = window.STOKE_PLAYER_STATS || {};
+      const dataset = window.STOKE_PLAYER_STATS || {};
+      const all = dataset.players || {};
       const target = normalize(name).split(" ");
       const exact = Object.entries(all).find(([source]) => normalize(source) === normalize(name));
-      if (exact) return exact[1];
+      if (exact) return dataset.meta?.complete_goals ? {goals:0, ...exact[1]} : exact[1];
       const surname = target[target.length - 1];
       const initial = target[0]?.[0];
       const match = Object.entries(all).find(([source]) => {
@@ -159,19 +160,9 @@
         return words.length > 1 && words[words.length - 1] === surname &&
           words[0].replace(/\./g, "")[0] === initial;
       });
-      return match ? match[1] : {};
+      return match ? (dataset.meta?.complete_goals ? {goals:0, ...match[1]} : match[1]) :
+        (dataset.meta?.complete_goals ? {goals:0} : {});
     };
-    const addField = (label, value, unit="") => {
-      const row = document.createElement("div");
-      row.className = "profile-metric";
-      const caption = document.createElement("span");
-      caption.textContent = label;
-      const number = document.createElement("strong");
-      number.textContent = value === null || value === undefined || value === "" ? "Ej verifierat" : String(value) + unit;
-      row.append(caption, number);
-      body.append(row);
-    };
-
     const openProfile = card => {
       const name = $("strong", card)?.textContent.trim() || "";
       const number = $(".number", card)?.textContent.trim() || "—";
@@ -207,7 +198,10 @@
       appendMetric("Hållna nollor", stats.clean_sheets);
       const note = document.createElement("p");
       note.className = "profile-note";
-      note.textContent = "Statistiken gäller ligasäsongen 2026/27. Saknade värden visas som ej verifierade – de räknas inte som noll. Längd och vikt visas endast när de kan bekräftas.";
+      const statsMeta = window.STOKE_PLAYER_STATS?.meta || {};
+      note.textContent = "Mål: öppna matchdata t.o.m. " + (statsMeta.goals_updated_through || "—") +
+        ". Assist och hållna nollor: t.o.m. " + (statsMeta.assists_updated_through || "—") +
+        ". Ej verifierade värden räknas inte som noll.";
       body.append(note);
       const source = document.createElement("a");
       source.href = "https://www.stokecityfc.com/teams/";
@@ -219,7 +213,13 @@
       register.href = "https://www.footballsquads.co.uk/eng/2026-2027/flcham/stoke.htm";
       register.target = "_blank";
       register.rel = "noopener noreferrer";
-      register.textContent = "Källa för längd, vikt och truppuppgifter · FootballSquads";
+      register.textContent = "Längd, vikt och truppuppgifter · FootballSquads";
+      const statsSource = document.createElement("a");
+      statsSource.href = "https://matchdaynightly.com/championship/stats";
+      statsSource.target = "_blank";
+      statsSource.rel = "noopener noreferrer";
+      statsSource.textContent = "Mål, assist och nollor · Matchday Nightly";
+      body.append(statsSource);
       body.append(register);
       dialog.showModal();
     };

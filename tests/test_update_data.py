@@ -39,44 +39,53 @@ class MatchDataTests(unittest.TestCase):
     def test_missing_kickoff_is_not_guessed(self):
         self.assertEqual(update_data.swedish_kickoff("2026-12-26", ""), "Tid ej bekräftad")
 
-    def test_season_statistics_parse_stoke_players_and_form(self):
-        scorers = """<table>
-        <tr><th>#</th><th>Player</th><th>Club</th><th>Goals</th><th>Assists</th></tr>
-        <tr><td>27</td><td>J. McGlynn</td><td>Stoke City</td><td>5</td><td>4</td></tr>
-        <tr><td>37</td><td>George Hirst</td><td>Stoke City</td><td>5</td><td>1</td></tr>
-        </table><table>
-        <tr><th>#</th><th>Player</th><th>Club</th><th>Assists</th><th>Goals</th></tr>
-        <tr><td>9</td><td>E. Galbraith</td><td>Stoke City</td><td>5</td><td>4</td></tr>
-        <tr><td>17</td><td>J. McGlynn</td><td>Stoke City</td><td>4</td><td>5</td></tr>
-        </table><table><tr><th>#</th><th>Player</th><th>Club</th><th>G+A</th><th>Goals</th></tr></table>
-        <table><tr><th>#</th><th>Player</th><th>Club</th><th>Clean sheets</th><th>Matches</th></tr>
-        <tr><td>1</td><td>V. Johansson</td><td>Stoke City</td><td>8</td><td>22</td></tr></table>"""
-        clean_sheets = scorers
-        results = """<table>
-        <tr><td>28 Nov</td><td>West Ham v Stoke</td><td>L</td><td>1-0</td><td>League Championship</td></tr>
-        <tr><td>5 Dec</td><td>Stoke v QPR</td><td>W</td><td>1-0</td><td>League Championship</td></tr>
-        <tr><td>9 Dec</td><td>Lincoln v Stoke</td><td>L</td><td>2-0</td><td>League Championship</td></tr>
-        <tr><td>12 Dec</td><td>Stoke v West Brom</td><td>W</td><td>1-0</td><td>League Championship</td></tr>
-        <tr><td>19 Dec</td><td>Burnley v Stoke</td><td>D</td><td>3-3</td><td>League Championship</td></tr>
-        </table>"""
-        stats = update_data.parse_season_statistics(scorers, clean_sheets, results)
-        self.assertEqual(stats["goals_players"], ["George Hirst", "J. McGlynn"])
+    def test_season_statistics_parse_open_goals_and_known_stoke_leaders(self):
+        rows = ["competition,season,club,scorer,goal_kind,date_uk"]
+        rows += ["Championship,2026,Stoke City,George Hirst,goal,2026-12-19"] * 5
+        rows += ["Championship,2026,Stoke City,Jack McGlynn,goal,2026-12-19"] * 4
+        rows += ["Championship,2026,Stoke City,Jack McGlynn,penalty,2026-12-19"]
+        rows += [
+            "Championship,2026,Stoke City,Ben Wilmot,own_goal,2026-12-19",
+            "Championship,2026,Portsmouth,Other Player,goal,2026-12-19",
+            "Premier League,2026,Stoke City,Other Player,goal,2026-12-19",
+        ]
+        table = (
+            "competition,club,goals_for,clean_sheets\n"
+            "Championship,Stoke City,10,8\n"
+            "Championship,Portsmouth,20,5"
+        )
+        stats = update_data.parse_season_statistics("\n".join(rows), table)
+        self.assertEqual(stats["goals_players"], ["George Hirst", "Jack McGlynn"])
         self.assertEqual(stats["goals"], 5)
-        self.assertEqual(stats["assists_players"], ["E. Galbraith"])
+        self.assertEqual(stats["assists_players"], ["Ethan Galbraith"])
         self.assertEqual(stats["assists"], 5)
         self.assertEqual(stats["clean_sheets"], 8)
         self.assertEqual(stats["player_stats"]["George Hirst"]["goals"], 5)
-        self.assertEqual(stats["player_stats"]["J. McGlynn"]["assists"], 4)
-        self.assertEqual(stats["player_stats"]["V. Johansson"]["clean_sheets"], 8)
-        self.assertEqual(stats["form"], "LWLWD")
-        self.assertIn("window.STOKE_PLAYER_STATS", update_data.build_player_stats_script(stats))
+        self.assertEqual(stats["player_stats"]["Jack McGlynn"]["assists"], 4)
+        self.assertEqual(stats["player_stats"]["Viktor Johansson"]["clean_sheets"], 8)
+        self.assertEqual(stats["goals_updated_through"], "19 dec 2026")
+        script = update_data.build_player_stats_script(stats)
+        self.assertIn('"complete_goals":true', script)
+        self.assertIn('"George Hirst":{"goals":5}', script)
         rendered = update_data.build_season_stats(stats)
         self.assertIn("Viktor Johansson", rendered)
-        self.assertNotIn("Ej tillgängligt", rendered)
+        self.assertIn("—", rendered)
+        stats_without_clean_sheets = dict(stats)
+        stats_without_clean_sheets["clean_sheets"] = None
+        self.assertIn("Ej verifierat", update_data.build_season_stats(stats_without_clean_sheets))
 
     def test_season_statistics_reject_incomplete_sources(self):
         with self.assertRaises(RuntimeError):
-            update_data.parse_season_statistics("<table></table>", "<table></table>", "<table></table>")
+            update_data.parse_season_statistics("competition,season\nChampionship,2026", "competition,club,goals_for,clean_sheets\nChampionship,Stoke City,0,0")
+
+    def test_season_statistics_reject_goal_total_that_does_not_match_table(self):
+        goals = (
+            "competition,season,club,scorer,goal_kind,date_uk\n"
+            "Championship,2026,Stoke City,George Hirst,goal,2026-12-19"
+        )
+        table = "competition,club,goals_for,clean_sheets\nChampionship,Stoke City,2,1"
+        with self.assertRaises(RuntimeError):
+            update_data.parse_season_statistics(goals, table)
 
     def test_future_stoke_fixture_is_included(self):
         left, right, count = update_data.build_fixtures(self.matches, self.today)
