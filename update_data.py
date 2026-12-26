@@ -375,6 +375,17 @@ def build_form(matches, today):
         pills.append('<span class="form-pill" title="' + escape(opponent) + ': ' + str(stoke_goals) + '–' + str(opponent_goals) + '">' + result + '</span>')
     return '<span class="form-pill">Senaste matcherna (äldst → nyast):</span>' + ''.join(pills)
 
+
+def build_form_codes(matches, today):
+    """Returnera lagets senaste fem ligamatcher som W/D/L i kronologisk ordning."""
+    completed = stoke_matches_with_scores(matches, today)[:5]
+    codes = []
+    for match, score in reversed(completed):
+        stoke_home = is_stoke_team(match.get("team1"))
+        stoke_goals, opponent_goals = (score[0], score[1]) if stoke_home else (score[1], score[0])
+        codes.append("W" if stoke_goals > opponent_goals else "D" if stoke_goals == opponent_goals else "L")
+    return "".join(codes)
+
 def build_table(standings):
     rows = []
     stoke_row = None
@@ -449,7 +460,8 @@ def main():
     season_stats = None
     try:
         season_stats = fetch_season_statistics()
-        print("Hämtade säsongsstatistik från TACTIX.")
+        season_stats["form"] = build_form_codes(matches, today)
+        print("Hämtade säsongsstatistik från öppna datakällor.")
     except Exception as error:
         print("VARNING: Säsongsstatistiken kunde inte uppdateras: " + str(error))
     rank, stoke_stats, gd = stoke
