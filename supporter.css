@@ -38,3 +38,41 @@ tr.zone-promotion td:first-child{box-shadow:inset 4px 0 #48c78e}tr.zone-playoff 
 #player-dialog-body a{display:inline-block;margin-top:8px;color:#ff91a2;text-decoration:underline;text-underline-offset:3px}
 #player-dialog-body .profile-note{font-size:11px;color:#aeb8c7;border-top:1px solid #39475a;padding-top:12px;margin-top:18px}
 @media(max-width:520px){.player-dialog{padding:18px}.player-dialog-head{align-items:center}.player:after{font-size:9px}}
+
+
+/* Sammanhållen layout: konsekventa mellanrum, läsbarhet och responsiva sektioner */
+:root{--content-gap:clamp(16px,2.4vw,28px)}
+main{width:min(100% - 40px,1260px);margin-inline:auto}
+section{padding-block:clamp(48px,6vw,78px)}
+section+section{border-top:1px solid #ffffff0d}
+.head{gap:16px;margin-bottom:clamp(20px,3vw,30px)}
+.head .sub{max-width:42ch;line-height:1.6;text-align:right}
+.stats,.squad,.feature-grid{gap:var(--content-gap)}
+.stats{align-items:stretch}
+.stat{min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:10px;overflow-wrap:anywhere}
+.stat strong{line-height:1.2;overflow-wrap:anywhere}
+.stat strong small{display:block;margin-top:8px;font-size:12px;line-height:1.55;color:#c1cad6;font-weight:600}
+.fixture{min-width:0;gap:clamp(8px,1.4vw,16px);padding:clamp(13px,1.8vw,18px)}
+.fixture .teams{min-width:0;overflow-wrap:anywhere;line-height:1.55}
+.fixture .venue{text-align:right;white-space:nowrap}
+.player{min-width:0;gap:12px;padding:16px}
+.player>div{min-width:0}
+.player strong{display:block;line-height:1.35;overflow-wrap:anywhere}
+.player:after{font-size:9px;letter-spacing:.2px}
+.table-tools{row-gap:10px}
+.table-tools input{min-height:42px}
+.zone-filter,.filter{min-height:38px}
+.feature-card{padding:clamp(18px,2.5vw,25px)}
+.feature-card p+p{margin-top:12px}
+.feature-card h3{line-height:1.35}
+.player-dialog{padding:clamp(18px,3vw,28px)}
+.player-dialog-head{padding-bottom:14px;border-bottom:1px solid #ffffff18}
+.profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.profile-metric{display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-width:0;padding:13px 14px;background:#0d1521;border:1px solid #344256;border-radius:8px}
+.profile-metric span{font-size:10px;line-height:1.4;letter-spacing:.7px;text-transform:uppercase;color:#aeb8c7}
+.profile-metric strong{font-size:16px;line-height:1.35;overflow-wrap:anywhere;color:#fff}
+#player-dialog-body>.profile-note{margin-top:16px;padding-top:14px;border-top:1px solid #ffffff20;font-size:11px;color:#aeb8c7;line-height:1.65}
+#player-dialog-body>a{display:block;width:fit-content;margin-top:10px}
+@media(max-width:850px){main{width:min(100% - 32px,1260px)}.head .sub{text-align:left}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){main{width:min(100% - 28px,1260px)}section{padding-block:46px}.fixture{grid-template-columns:76px minmax(0,1fr);align-items:start}.fixture .venue{grid-column:2;text-align:left}.player{padding:14px}.player:after{content:"Visa →"}.profile-grid{gap:8px}.profile-metric{padding:11px}.profile-metric strong{font-size:14px}}
+@media(max-width:380px){main{width:calc(100% - 22px)}.profile-grid{grid-template-columns:1fr}.stat{padding:15px}.stat strong{font-size:25px}}

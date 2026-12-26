@@ -119,6 +119,18 @@
 
   
   const PLAYER_FACTS = {"Viktor Johansson":["1998-09-14","Stockholm","Rotherham United"],"Ben Johnson":["2000-01-24","Waltham Forest","Ipswich Town"],"Aaron Cresswell":["1989-12-15","Liverpool","West Ham United"],"Ben Pearson":["1995-01-04","Oldham","Bournemouth"],"Luke Graham":["2004-02-11","Perth","Dundee"],"Svante Ingelsson":["1998-06-14","Kalmar","Sheffield Wednesday"],"Jack McGlynn":["2003-07-07","Middle Village","Houston Dynamo"],"Ethan Galbraith":["2001-05-11","Belfast","Swansea City"],"Róbert Boženík":["1999-11-18","Terchová","Boavista"],"Bae Jun-Ho":["2003-08-21","Daegu","Daejeon Hana Citizen"],"Lamine Cissé":["2003-02-15","Créteil","Bastia"],"Justin Devenny":["2003-10-11","Irvine","Crystal Palace"],"Ato Ampah":["2006-04-22","Accra","Chelsea"],"George Hirst":["1999-02-15","Sheffield","Ipswich Town"],"Ben Wilmot":["1999-11-04","Stevenage","Watford"],"Eric Bocat":["1999-07-16","Paris","Sint-Truiden"],"Bosun Lawal":["2003-05-30","Dublin","Celtic"],"Tomáš Rigo":["2002-07-03","Poprad","Baník Ostrava"],"Sam Gallagher":["1995-09-15","Crediton","Blackburn Rovers"],"Luca Bombino":["2006-07-10","Saugus","San Diego FC"],"Junior Tchamadeu":["2003-12-22","Redbridge","Colchester United"],"Ben Gibson":["1993-01-15","Nunthorpe","Norwich City"],"Josh Griffiths":["2001-09-05","Hereford","West Bromwich Albion"],"Djibril Soumaré":["2003-01-07","Dakar","Sporting Braga"],"Frank Fielding":["1988-04-04","Blackburn","Millwall"],"Maksym Talovierov":["2000-06-28","Nalchik","Plymouth Argyle"],"Million Manhoef":["2002-01-03","Beemster","Vitesse"],"Freddie Anderson":["2006-10-13","","Manchester City"],"Caleb Clothier":["2007-07-26","","Zürich"],"Laurence Giani":["2008-03-11","","Uppgift saknas"],"Tyler Martin":["2007-12-25","","Liverpool"]};
+  const PLAYER_MEASUREMENTS = {
+    "Viktor Johansson":[186,72],"Ben Johnson":[175,67],"Aaron Cresswell":[170,66],
+    "Ben Pearson":[166,71],"Luke Graham":[182,77],"Svante Ingelsson":[189,83],
+    "Jack McGlynn":[183,73],"Ethan Galbraith":[175,70],"Róbert Boženík":[188,81],
+    "Bae Jun-Ho":[180,70],"Lamine Cissé":[182,63],"Justin Devenny":[184,79],
+    "Ato Ampah":[178,67],"George Hirst":[191,70],"Ben Wilmot":[188,80],
+    "Eric Bocat":[182,71],"Bosun Lawal":[188,79],"Tomáš Rigo":[184,76],
+    "Sam Gallagher":[193,75],"Luca Bombino":[183,73],"Junior Tchamadeu":[180,72],
+    "Ben Gibson":[185,78],"Josh Griffiths":[185,71],"Djibril Soumaré":[185,70],
+    "Frank Fielding":[185,75],"Maksym Talovierov":[187,73],"Million Manhoef":[179,71]
+  };
+
   function playerAge(dob) {
     if (!dob) return "";
     const [year, month, day] = dob.split("-").map(Number);
@@ -131,40 +143,83 @@
     const squad = $("#squad"), dialog = $("#player-dialog");
     const title = $("#player-dialog-title"), body = $("#player-dialog-body");
     if (!squad || !dialog || !title || !body) return;
+
+    const normalize = value => String(value || "").normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ")
+      .trim().replace(/\s+/g, " ");
+    const findStats = name => {
+      const all = window.STOKE_PLAYER_STATS || {};
+      const target = normalize(name).split(" ");
+      const exact = Object.entries(all).find(([source]) => normalize(source) === normalize(name));
+      if (exact) return exact[1];
+      const surname = target[target.length - 1];
+      const initial = target[0]?.[0];
+      const match = Object.entries(all).find(([source]) => {
+        const words = normalize(source).split(" ");
+        return words.length > 1 && words[words.length - 1] === surname &&
+          words[0].replace(/\./g, "")[0] === initial;
+      });
+      return match ? match[1] : {};
+    };
+    const addField = (label, value, unit="") => {
+      const row = document.createElement("div");
+      row.className = "profile-metric";
+      const caption = document.createElement("span");
+      caption.textContent = label;
+      const number = document.createElement("strong");
+      number.textContent = value === null || value === undefined || value === "" ? "Ej verifierat" : String(value) + unit;
+      row.append(caption, number);
+      body.append(row);
+    };
+
     const openProfile = card => {
       const name = $("strong", card)?.textContent.trim() || "";
       const number = $(".number", card)?.textContent.trim() || "—";
       const position = card.dataset.position || "Position saknas";
       const facts = PLAYER_FACTS[name] || [];
+      const stats = findStats(name);
       title.textContent = name;
       body.replaceChildren();
-      const fields = [
-        ["Tröjnummer", number], ["Position", position], ["Född", facts[0] || ""],
-        ["Ålder", playerAge(facts[0])], ["Födelseort", facts[1] || ""],
-        ["Tidigare klubb", facts[2] || ""]
-      ];
-      fields.filter(([, value]) => value).forEach(([label, value]) => {
-        const row = document.createElement("p");
+
+      const details = document.createElement("div");
+      details.className = "profile-grid";
+      body.append(details);
+      const oldBody = body;
+      const appendMetric = (label, value, unit="") => {
+        const row = document.createElement("div");
+        row.className = "profile-metric";
+        const caption = document.createElement("span");
+        caption.textContent = label;
         const strong = document.createElement("strong");
-        strong.textContent = label + ": ";
-        row.append(strong, document.createTextNode(value));
-        body.append(row);
-      });
+        strong.textContent = value === null || value === undefined || value === "" ? "Ej verifierat" : String(value) + unit;
+        row.append(caption, strong);
+        details.append(row);
+      };
+      appendMetric("Tröjnummer", number);
+      appendMetric("Position", position);
+      appendMetric("Födelsedatum", facts[0] || "");
+      appendMetric("Ålder", playerAge(facts[0]) ? playerAge(facts[0]) + " år" : "");
+      appendMetric("Födelseort", facts[1] || "");
+      appendMetric("Längd", card.dataset.height || "");
+      appendMetric("Vikt", card.dataset.weight || "");
+      appendMetric("Mål i ligan", stats.goals);
+      appendMetric("Assist i ligan", stats.assists);
+      appendMetric("Hållna nollor", stats.clean_sheets);
       const note = document.createElement("p");
       note.className = "profile-note";
-      note.textContent = "Faktauppgifter från offentliga truppregister. Spelaruppgifter kan ändras under säsongen.";
+      note.textContent = "Statistiken gäller ligasäsongen 2026/27. Saknade värden visas som ej verifierade – de räknas inte som noll. Längd och vikt visas endast när de kan bekräftas.";
       body.append(note);
       const source = document.createElement("a");
       source.href = "https://www.stokecityfc.com/teams/";
       source.target = "_blank";
       source.rel = "noopener noreferrer";
-      source.textContent = "Kontrollera spelartruppen hos Stoke City";
+      source.textContent = "Officiell spelartrupp hos Stoke City";
       body.append(source);
       const register = document.createElement("a");
       register.href = "https://www.footballsquads.co.uk/eng/2026-2027/flcham/stoke.htm";
       register.target = "_blank";
       register.rel = "noopener noreferrer";
-      register.textContent = "Födelsedata och tidigare klubb · FootballSquads";
+      register.textContent = "Källa för längd, vikt och truppuppgifter · FootballSquads";
       body.append(register);
       dialog.showModal();
     };

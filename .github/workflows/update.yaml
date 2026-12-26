@@ -8,6 +8,9 @@ on:
     - cron: "20 6 * * *"
 permissions:
   contents: write
+concurrency:
+  group: stoke-data-update
+  cancel-in-progress: false
 jobs:
   update:
     runs-on: ubuntu-latest
