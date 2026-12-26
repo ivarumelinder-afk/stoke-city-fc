@@ -152,7 +152,7 @@
       const all = dataset.players || {};
       const target = normalize(name).split(" ");
       const exact = Object.entries(all).find(([source]) => normalize(source) === normalize(name));
-      if (exact) return exact[1];
+      if (exact) return dataset.meta?.complete_goals ? {goals:0, ...exact[1]} : exact[1];
       const surname = target[target.length - 1];
       const initial = target[0]?.[0];
       const match = Object.entries(all).find(([source]) => {
@@ -160,19 +160,9 @@
         return words.length > 1 && words[words.length - 1] === surname &&
           words[0].replace(/\./g, "")[0] === initial;
       });
-      return match ? match[1] : (dataset.meta?.complete_goals ? {goals:0} : {});
+      return match ? (dataset.meta?.complete_goals ? {goals:0, ...match[1]} : match[1]) :
+        (dataset.meta?.complete_goals ? {goals:0} : {});
     };
-    const addField = (label, value, unit="") => {
-      const row = document.createElement("div");
-      row.className = "profile-metric";
-      const caption = document.createElement("span");
-      caption.textContent = label;
-      const number = document.createElement("strong");
-      number.textContent = value === null || value === undefined || value === "" ? "Ej verifierat" : String(value) + unit;
-      row.append(caption, number);
-      body.append(row);
-    };
-
     const openProfile = card => {
       const name = $("strong", card)?.textContent.trim() || "";
       const number = $(".number", card)?.textContent.trim() || "—";
