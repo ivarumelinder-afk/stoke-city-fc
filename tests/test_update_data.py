@@ -41,15 +41,17 @@ class MatchDataTests(unittest.TestCase):
 
     def test_season_statistics_parse_stoke_players_and_form(self):
         scorers = """<table>
-        <tr><th>Player</th><th>Club</th><th>Nationality</th><th>Age</th><th>Share</th><th>Minutes</th><th>Goals</th></tr>
-        <tr><td>George Hirst</td><td>Stoke</td><td>England</td><td>27</td><td>15%</td><td>212</td><td>5</td></tr>
-        <tr><td>Jack McGlynn</td><td>Stoke</td><td>USA</td><td>23</td><td>15%</td><td>285</td><td>5</td></tr>
+        <tr><th>#</th><th>Player</th><th>Club</th><th>Goals</th><th>Assists</th></tr>
+        <tr><td>27</td><td>J. McGlynn</td><td>Stoke City</td><td>5</td><td>4</td></tr>
+        <tr><td>37</td><td>George Hirst</td><td>Stoke City</td><td>5</td><td>1</td></tr>
         </table><table>
-        <tr><th>Player</th><th>Club</th><th>Nationality</th><th>Age</th><th>Assists</th></tr>
-        <tr><td>10.</td><td>Ethan Galbraith Stoke</td><td>Northern Ireland</td><td>25</td><td>5</td></tr>
-        </table>"""
-        clean_sheets = """<table><tr><th>#</th><th>Player</th><th>Club</th><th>Clean sheets</th></tr>
+        <tr><th>#</th><th>Player</th><th>Club</th><th>Assists</th><th>Goals</th></tr>
+        <tr><td>9</td><td>E. Galbraith</td><td>Stoke City</td><td>5</td><td>4</td></tr>
+        <tr><td>17</td><td>J. McGlynn</td><td>Stoke City</td><td>4</td><td>5</td></tr>
+        </table><table><tr><th>#</th><th>Player</th><th>Club</th><th>G+A</th><th>Goals</th></tr></table>
+        <table><tr><th>#</th><th>Player</th><th>Club</th><th>Clean sheets</th><th>Matches</th></tr>
         <tr><td>1</td><td>V. Johansson</td><td>Stoke City</td><td>8</td><td>22</td></tr></table>"""
+        clean_sheets = scorers
         results = """<table>
         <tr><td>28 Nov</td><td>West Ham v Stoke</td><td>L</td><td>1-0</td><td>League Championship</td></tr>
         <tr><td>5 Dec</td><td>Stoke v QPR</td><td>W</td><td>1-0</td><td>League Championship</td></tr>
@@ -58,9 +60,9 @@ class MatchDataTests(unittest.TestCase):
         <tr><td>19 Dec</td><td>Burnley v Stoke</td><td>D</td><td>3-3</td><td>League Championship</td></tr>
         </table>"""
         stats = update_data.parse_season_statistics(scorers, clean_sheets, results)
-        self.assertEqual(stats["goals_players"], ["George Hirst", "Jack McGlynn"])
+        self.assertEqual(stats["goals_players"], ["George Hirst", "J. McGlynn"])
         self.assertEqual(stats["goals"], 5)
-        self.assertEqual(stats["assists_players"], ["Ethan Galbraith"])
+        self.assertEqual(stats["assists_players"], ["E. Galbraith"])
         self.assertEqual(stats["assists"], 5)
         self.assertEqual(stats["clean_sheets"], 8)
         self.assertEqual(stats["form"], "LWLWD")
