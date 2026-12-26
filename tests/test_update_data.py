@@ -72,7 +72,7 @@ class MatchDataTests(unittest.TestCase):
         self.assertEqual(stats["goals_updated_through"], "19 dec 2026")
         script = update_data.build_player_stats_script(stats)
         self.assertIn('"complete_goals":true', script)
-        self.assertIn('"George Hirst":{"goals":5}', script)
+        self.assertIn('"George Hirst":{"goals":5,"assists":1}', script)
         rendered = update_data.build_season_stats(stats)
         self.assertIn("Viktor Johansson", rendered)
         self.assertIn("—", rendered)

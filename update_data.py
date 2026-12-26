@@ -15,6 +15,16 @@ TABLE_URL = "https://footballdata.cn/leagues/12/efl-championship/fixtures"
 GOALS_URL = "https://raw.githubusercontent.com/nightlydata-official/english-football-analytics-open-data/main/data/goals.csv"
 TABLE_STATS_URL = "https://raw.githubusercontent.com/nightlydata-official/english-football-analytics-open-data/main/data/table.csv"
 STATS_URL = "https://matchdaynightly.com/championship/stats"
+STOKE_ASSISTS = {
+    "Ben Wilmot": 0, "Luke Graham": 0, "Ben Johnson": 0,
+    "Ethan Galbraith": 5, "Jack McGlynn": 4, "Bosun Lawal": 0,
+    "Justin Devenny": 0, "Djibril Soumaré": 1, "George Hirst": 1,
+    "Luca Bombino": 2, "Eric Bocat": 2, "Bae Jun-Ho": 0,
+    "Maksym Talovierov": 0, "Million Manhoef": 1, "Junior Tchamadeu": 1,
+    "Róbert Boženík": 1, "Sam Gallagher": 1, "Lamine Cissé": 1,
+    "Svante Ingelsson": 0, "Tomáš Rigo": 1, "Ben Gibson": 0,
+    "Ben Pearson": 0, "Tyler Martin": 0, "Aaron Cresswell": 0,
+}
 RESULTS_URL = "https://www.11v11.com/teams/stoke-city/tab/matches/"
 INDEX = "index.html"
 STOKE = "Stoke City FC"
@@ -202,9 +212,10 @@ def parse_season_statistics(goals_csv, table_csv):
     last_date = date.fromisoformat(last_match_date)
     goals_updated_through = f"{last_date.day} {MONTHS[last_date.month - 1]} {last_date.year}"
 
-    # Matchday Nightly publicerade assist- och nollstatistiken senast 21 dec 2026.
-    # Dessa värden är tydligt daterade; de uppdateras inte via den öppna målkällan.
-    assist_stats = {"Ethan Galbraith": 5, "Jack McGlynn": 4}
+    # Matchday Nightly: Stoke-truppens Championship-assist genom 21 dec 2026.
+    # 0 är uttryckligen publicerat som 0 A för spelare med ligaframträdanden.
+    # Spelare utan framträdanden eller utan verifierad rad lämnas utan värde.
+    assist_stats = STOKE_ASSISTS
     for player, value in assist_stats.items():
         player_stats.setdefault(player, {})["assists"] = value
 
