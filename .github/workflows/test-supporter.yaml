@@ -24,6 +24,10 @@ jobs:
         run: python -m py_compile update_data.py
       - name: Kontrollera JavaScript-syntax
         run: node --check supporter.js
+      - name: Kontrollera Matchcenter-JavaScript
+        run: node --check matchcenter.js
+      - name: Testa Matchcenter, tips och poäng
+        run: node tests/test_matchcenter.js
       - name: Testa längd och vikt i spelarprofiler
         run: node tests/test_player_measurements.js
       - name: Testa resultat och lagform med exempeldata
@@ -34,7 +38,7 @@ jobs:
           from pathlib import Path
           import re
           html = Path("index.html").read_text(encoding="utf-8")
-          for asset in ("supporter.css", "supporter.js"):
+          for asset in ("supporter.css", "supporter.js", "matchcenter.js"):
               assert asset in html, f"Saknad koppling: {asset}"
           for name in ("TABLE", "FIXTURES-LEFT", "FIXTURES-RIGHT", "RESULT", "FORM", "SEASON-STATS", "SEASON-STATS-SOURCE", "PLAYER-STATS"):
               assert f"<!-- AUTO:{name}:START -->" in html, f"Saknar startmarkör: {name}"
