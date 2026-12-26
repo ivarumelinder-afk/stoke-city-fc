@@ -148,7 +148,8 @@
       .replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ")
       .trim().replace(/\s+/g, " ");
     const findStats = name => {
-      const all = window.STOKE_PLAYER_STATS || {};
+      const dataset = window.STOKE_PLAYER_STATS || {};
+      const all = dataset.players || {};
       const target = normalize(name).split(" ");
       const exact = Object.entries(all).find(([source]) => normalize(source) === normalize(name));
       if (exact) return exact[1];
@@ -159,7 +160,7 @@
         return words.length > 1 && words[words.length - 1] === surname &&
           words[0].replace(/\./g, "")[0] === initial;
       });
-      return match ? match[1] : {};
+      return match ? match[1] : (dataset.meta?.complete_goals ? {goals:0} : {});
     };
     const addField = (label, value, unit="") => {
       const row = document.createElement("div");
@@ -207,7 +208,7 @@
       appendMetric("Hållna nollor", stats.clean_sheets);
       const note = document.createElement("p");
       note.className = "profile-note";
-      note.textContent = "Statistiken gäller ligasäsongen 2026/27. Saknade värden visas som ej verifierade – de räknas inte som noll. Längd och vikt visas endast när de kan bekräftas.";
+      note.textContent = "Mål: öppna matchdata t.o.m. 19 dec 2026. Assist och hållna nollor: senast kontrollerade 21 dec 2026. Ej verifierade värden räknas inte som noll.";
       body.append(note);
       const source = document.createElement("a");
       source.href = "https://www.stokecityfc.com/teams/";
@@ -219,7 +220,13 @@
       register.href = "https://www.footballsquads.co.uk/eng/2026-2027/flcham/stoke.htm";
       register.target = "_blank";
       register.rel = "noopener noreferrer";
-      register.textContent = "Källa för längd, vikt och truppuppgifter · FootballSquads";
+      register.textContent = "Längd, vikt och truppuppgifter · FootballSquads";
+      const statsSource = document.createElement("a");
+      statsSource.href = "https://matchdaynightly.com/championship/stats";
+      statsSource.target = "_blank";
+      statsSource.rel = "noopener noreferrer";
+      statsSource.textContent = "Mål, assist och nollor · Matchday Nightly";
+      body.append(statsSource);
       body.append(register);
       dialog.showModal();
     };
