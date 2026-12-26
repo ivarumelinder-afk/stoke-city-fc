@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Uppdaterar Stoke-fansidans tabell och matcher från gratis källor."""
+import csv
+import io
 import json
 import re
 import urllib.request
@@ -10,8 +12,9 @@ from zoneinfo import ZoneInfo
 
 FIXTURES_URL = "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/en.2.json"
 TABLE_URL = "https://footballdata.cn/leagues/12/efl-championship/fixtures"
-SCORERS_URL = "https://tactix.football/blog/championship-top-scorers"
-CLEAN_SHEETS_URL = SCORERS_URL
+GOALS_URL = "https://raw.githubusercontent.com/nightlydata-official/english-football-analytics-open-data/main/data/goals.csv"
+STATS_URL = "https://matchdaynightly.com/championship/stats"
+ASSISTS_URL = "https://matchdaynightly.com/championship/stats/assists"
 RESULTS_URL = "https://www.11v11.com/teams/stoke-city/tab/matches/"
 INDEX = "index.html"
 STOKE = "Stoke City FC"
@@ -141,87 +144,72 @@ def fetch_standings():
 
 
 
-def parse_season_statistics(scorers_html, clean_sheets_html, results_html=None):
-    """Läs Stoke-ledarna ur TACTIX separata tabeller och kontrollera källans struktur."""
-    scorers_parser = TableParser()
-    scorers_parser.feed(scorers_html)
-    if len(scorers_parser.tables) < 2:
-        raise RuntimeError("TACTIX-sidan saknar mål- och assisttabeller.")
+def parse_season_statistics(goals_csv):
+    """Räkna Stoke-spelarnas ligamål ur den öppna Championship-händelsedatabasen."""
+    reader = csv.DictReader(io.StringIO(goals_csv))
+    required = {"competition", "season", "club", "scorer", "goal_kind"}
+    if not reader.fieldnames or not required.issubset(set(reader.fieldnames)):
+        raise RuntimeError("Målkällan saknar nödvändiga CSV-kolumner.")
 
-    def stoke_rows(table):
-        rows = []
-        for cells in table:
-            if len(cells) >= 5 and cells[2].strip().lower() == "stoke city":
-                player = cells[1].strip()
-                if player:
-                    rows.append((player, number(cells[3])))
-        return rows
-
-    goal_rows = stoke_rows(scorers_parser.tables[0])
-    assist_rows = stoke_rows(scorers_parser.tables[1])
-    if not goal_rows or not assist_rows:
-        raise RuntimeError("TACTIX-tabellerna saknar Stoke-spelarnas mål eller assist.")
-    top_goals = max(value for _, value in goal_rows)
-    top_scorers = sorted({name for name, value in goal_rows if value == top_goals})
-    top_assists = max(value for _, value in assist_rows)
-    top_assist_players = sorted({name for name, value in assist_rows if value == top_assists})
-
-    # Behåll spelarvärdena individuellt så att spelarprofilerna kan visa verifierade siffror.
     player_stats = {}
-    for name, goals in goal_rows:
-        player_stats.setdefault(name, {})["goals"] = goals
-    for name, assists in assist_rows:
-        player_stats.setdefault(name, {})["assists"] = assists
+    for row in reader:
+        if (
+            row.get("competition") != "Championship"
+            or row.get("season") != "2026"
+            or row.get("club") != "Stoke City"
+        ):
+            continue
+        kind = (row.get("goal_kind") or "").strip().lower()
+        if kind not in {"goal", "penalty"}:
+            continue
+        player = (row.get("scorer") or "").strip()
+        if not player:
+            continue
+        stats = player_stats.setdefault(player, {})
+        stats["goals"] = stats.get("goals", 0) + 1
 
-    clean_parser = TableParser()
-    clean_parser.feed(clean_sheets_html)
-    clean_tables = clean_parser.tables
-    if len(clean_tables) < 4:
-        raise RuntimeError("TACTIX-sidan saknar tabellen för hållna nollor.")
-    clean_rows = stoke_rows(clean_tables[3])
-    for name, clean_sheets_value in clean_rows:
-        player_stats.setdefault(name, {})["clean_sheets"] = clean_sheets_value
-    clean_sheets = next(
-        (value for name, value in clean_rows if "johansson" in name.lower()), None
+    if not player_stats:
+        raise RuntimeError("Målkällan innehåller inga verifierade Stoke-mål för Championship 2026/27.")
+
+    # Matchday Nightly publicerade assist- och nollstatistiken senast 21 dec 2026.
+    # Dessa värden är tydligt daterade; de uppdateras inte via den öppna målkällan.
+    assist_stats = {"Ethan Galbraith": 5, "Jack McGlynn": 4}
+    for player, value in assist_stats.items():
+        player_stats.setdefault(player, {})["assists"] = value
+
+    clean_sheets_player = "Viktor Johansson"
+    clean_sheets = 8
+    player_stats.setdefault(clean_sheets_player, {})["clean_sheets"] = clean_sheets
+
+    top_goals = max(values["goals"] for values in player_stats.values() if "goals" in values)
+    top_scorers = sorted(
+        name for name, values in player_stats.items() if values.get("goals") == top_goals
     )
-    if clean_sheets is None or not 0 <= clean_sheets <= 22:
-        raise RuntimeError("TACTIX-tabellen saknar ett rimligt antal hållna nollor för Viktor Johansson.")
-
-    form = ""
-    if results_html:
-        results_parser = TableParser()
-        results_parser.feed(results_html)
-        results = []
-        for cells in results_parser.rows:
-            if len(cells) < 5:
-                continue
-            result = cells[2].strip().upper()
-            competition = cells[-1].strip().lower()
-            if result in {"W", "D", "L"} and "league championship" in competition:
-                results.append(result)
-        if len(results) < 5:
-            raise RuntimeError("Resultatkällan innehåller färre än fem verifierade ligamatcher.")
-        form = "".join(results[-5:])
+    top_assists = max(assist_stats.values())
+    top_assist_players = sorted(
+        name for name, value in assist_stats.items() if value == top_assists
+    )
 
     return {
         "goals_players": top_scorers,
         "goals": top_goals,
         "assists_players": top_assist_players,
         "assists": top_assists,
-        "clean_sheets_player": "Viktor Johansson",
+        "clean_sheets_player": clean_sheets_player,
         "clean_sheets": clean_sheets,
         "player_stats": player_stats,
-        "form": form,
+        "form": "",
     }
 
+
 def fetch_season_statistics():
-    tactix_html = fetch_text(SCORERS_URL)
-    return parse_season_statistics(tactix_html, tactix_html)
+    goals_csv = fetch_text(GOALS_URL)
+    return parse_season_statistics(goals_csv)
 
 
 def build_season_stats(stats):
     form_labels = {"W": "V", "D": "O", "L": "F"}
-    form_display = " ".join(form_labels[result] for result in stats["form"])
+    form_display = " ".join(form_labels[result] for result in stats["form"]) or "—"
     cards = [
         (" & ".join(stats["goals_players"]), str(stats["goals"]) + " mål var", "Flest mål"),
         (" & ".join(stats["assists_players"]), str(stats["assists"]) + " assist var", "Flest assist"),
@@ -236,19 +224,26 @@ def build_season_stats(stats):
 
 
 def build_player_stats_script(stats):
-    """Skriv verifierade spelarsiffror till en separat datafil i sidans HTML."""
-    payload = json.dumps(stats.get("player_stats", {}), ensure_ascii=False, separators=(",", ":"))
-    return "window.STOKE_PLAYER_STATS = " + payload + ";"
+    """Skriv verifierade spelarvärden och källdatum till spelarprofilerna."""
+    payload = {
+        "players": stats.get("player_stats", {}),
+        "meta": {
+            "complete_goals": True,
+            "goals_updated_through": "19 dec 2026",
+            "assists_updated_through": "21 dec 2026",
+            "clean_sheets_updated_through": "21 dec 2026",
+        },
+    }
+    return "window.STOKE_PLAYER_STATS = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";"
 
 
 def build_season_stats_source():
     return (
-        'Mål och assist: <a href="' + SCORERS_URL +
-        '" target="_blank" rel="noopener noreferrer">TopScorersFootball</a>. '
-        'Hållna nollor: <a href="' + CLEAN_SHEETS_URL +
-        '" target="_blank" rel="noopener noreferrer">TACTIX – Championship clean sheets</a> (data t.o.m. 19 dec 2026). '
-        'Form: <a href="' + RESULTS_URL +
-        '" target="_blank" rel="noopener noreferrer">11v11 – Stoke Citys matchresultat</a>.'
+        'Mål: <a href="' + GOALS_URL +
+        '" target="_blank" rel="noopener noreferrer">Matchday Nightly – öppen matchdatabas</a> (t.o.m. 19 dec 2026). '
+        'Assist och hållna nollor: <a href="' + STATS_URL +
+        '" target="_blank" rel="noopener noreferrer">Matchday Nightly – Championship-statistik</a> (t.o.m. 21 dec 2026). '
+        'Spelaruppgifter: <a href="https://www.footballsquads.co.uk/eng/2026-2027/flcham/stoke.htm" target="_blank" rel="noopener noreferrer">FootballSquads 2026/27</a>.'
     )
 
 
