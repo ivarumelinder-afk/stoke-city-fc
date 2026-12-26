@@ -1,0 +1,34 @@
+"use strict";
+const assert = require("node:assert/strict");
+const mc = require("../matchcenter.js");
+
+assert.equal(mc.isStokeTeam("Stoke City FC"), true);
+assert.equal(mc.isStokeTeam("Port Vale"), false);
+assert.deepEqual(mc.finalScore({score:{ft:[2,1]}}), [2,1]);
+assert.equal(mc.finalScore({score:[0,0]}), null, "en ospecificerad 0–0-array får inte tolkas som slutresultat");
+assert.equal(mc.finalScore({score:{ht:[1,0]}}), null);
+assert.deepEqual(mc.halfTimeScore({score:{ht:[1,0]}}), [1,0]);
+assert.equal(mc.predictionPoints([2,1],[2,1]), 3);
+assert.equal(mc.predictionPoints([3,1],[2,0]), 1);
+assert.equal(mc.predictionPoints([0,2],[2,0]), 0);
+assert.equal(mc.predictionPoints([0,0],null), null);
+
+const match = {date:"2027-01-02",time:"15:00",team1:"Stoke City FC",team2:"Wrexham AFC"};
+const kickoff = mc.kickoffTimestamp(match);
+assert.equal(mc.canPredict(match,kickoff-1), true);
+assert.equal(mc.canPredict(match,kickoff), false, "tips ska låsas exakt vid avspark");
+assert.equal(mc.canPredict({...match,score:{ft:[0,0]}},kickoff-1000), false);
+
+const memory = new Map();
+const storage = {
+  getItem(key){return memory.has(key)?memory.get(key):null;},
+  setItem(key,value){memory.set(key,value);}
+};
+assert.equal(mc.savePrediction(storage,match,2,1,kickoff-1).ok,true);
+assert.deepEqual(mc.loadPredictions(storage)[mc.matchKey(match)] && {
+  home:mc.loadPredictions(storage)[mc.matchKey(match)].home,
+  away:mc.loadPredictions(storage)[mc.matchKey(match)].away
+},{home:2,away:1});
+assert.equal(mc.savePrediction(storage,match,21,0,kickoff-1).ok,false);
+assert.equal(mc.savePrediction(storage,match,1,1,kickoff).ok,false);
+console.log("Matchcenter: alla tester godkända.");
