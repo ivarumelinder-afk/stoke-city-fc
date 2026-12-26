@@ -131,40 +131,83 @@
     const squad = $("#squad"), dialog = $("#player-dialog");
     const title = $("#player-dialog-title"), body = $("#player-dialog-body");
     if (!squad || !dialog || !title || !body) return;
+
+    const normalize = value => String(value || "").normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ")
+      .trim().replace(/\s+/g, " ");
+    const findStats = name => {
+      const all = window.STOKE_PLAYER_STATS || {};
+      const target = normalize(name).split(" ");
+      const exact = Object.entries(all).find(([source]) => normalize(source) === normalize(name));
+      if (exact) return exact[1];
+      const surname = target[target.length - 1];
+      const initial = target[0]?.[0];
+      const match = Object.entries(all).find(([source]) => {
+        const words = normalize(source).split(" ");
+        return words.length > 1 && words[words.length - 1] === surname &&
+          words[0].replace(/\./g, "")[0] === initial;
+      });
+      return match ? match[1] : {};
+    };
+    const addField = (label, value, unit="") => {
+      const row = document.createElement("div");
+      row.className = "profile-metric";
+      const caption = document.createElement("span");
+      caption.textContent = label;
+      const number = document.createElement("strong");
+      number.textContent = value === null || value === undefined || value === "" ? "Ej verifierat" : String(value) + unit;
+      row.append(caption, number);
+      body.append(row);
+    };
+
     const openProfile = card => {
       const name = $("strong", card)?.textContent.trim() || "";
       const number = $(".number", card)?.textContent.trim() || "—";
       const position = card.dataset.position || "Position saknas";
       const facts = PLAYER_FACTS[name] || [];
+      const stats = findStats(name);
       title.textContent = name;
       body.replaceChildren();
-      const fields = [
-        ["Tröjnummer", number], ["Position", position], ["Född", facts[0] || ""],
-        ["Ålder", playerAge(facts[0])], ["Födelseort", facts[1] || ""],
-        ["Tidigare klubb", facts[2] || ""]
-      ];
-      fields.filter(([, value]) => value).forEach(([label, value]) => {
-        const row = document.createElement("p");
+
+      const details = document.createElement("div");
+      details.className = "profile-grid";
+      body.append(details);
+      const oldBody = body;
+      const appendMetric = (label, value, unit="") => {
+        const row = document.createElement("div");
+        row.className = "profile-metric";
+        const caption = document.createElement("span");
+        caption.textContent = label;
         const strong = document.createElement("strong");
-        strong.textContent = label + ": ";
-        row.append(strong, document.createTextNode(value));
-        body.append(row);
-      });
+        strong.textContent = value === null || value === undefined || value === "" ? "Ej verifierat" : String(value) + unit;
+        row.append(caption, strong);
+        details.append(row);
+      };
+      appendMetric("Tröjnummer", number);
+      appendMetric("Position", position);
+      appendMetric("Födelsedatum", facts[0] || "");
+      appendMetric("Ålder", playerAge(facts[0]) ? playerAge(facts[0]) + " år" : "");
+      appendMetric("Födelseort", facts[1] || "");
+      appendMetric("Längd", card.dataset.height || "");
+      appendMetric("Vikt", card.dataset.weight || "");
+      appendMetric("Mål i ligan", stats.goals);
+      appendMetric("Assist i ligan", stats.assists);
+      appendMetric("Hållna nollor", stats.clean_sheets);
       const note = document.createElement("p");
       note.className = "profile-note";
-      note.textContent = "Faktauppgifter från offentliga truppregister. Spelaruppgifter kan ändras under säsongen.";
+      note.textContent = "Statistiken gäller ligasäsongen 2026/27. Saknade värden visas som ej verifierade – de räknas inte som noll. Längd och vikt visas endast när de kan bekräftas.";
       body.append(note);
       const source = document.createElement("a");
       source.href = "https://www.stokecityfc.com/teams/";
       source.target = "_blank";
       source.rel = "noopener noreferrer";
-      source.textContent = "Kontrollera spelartruppen hos Stoke City";
+      source.textContent = "Officiell spelartrupp hos Stoke City";
       body.append(source);
       const register = document.createElement("a");
-      register.href = "https://www.footballsquads.co.uk/eng/2026-2027/flcham/stoke.htm";
+      register.href = "https://tactix.football/blog/championship-top-scorers";
       register.target = "_blank";
       register.rel = "noopener noreferrer";
-      register.textContent = "Födelsedata och tidigare klubb · FootballSquads";
+      register.textContent = "Källa för mål, assist och hållna nollor · TACTIX";
       body.append(register);
       dialog.showModal();
     };
