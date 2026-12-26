@@ -112,3 +112,19 @@ section+section{border-top:1px solid #ffffff0d}
 .mc-feedback{color:#ffc2cb}
 @media(max-width:720px){.mc-list{grid-template-columns:1fr}.mc-live-score{gap:8px}.mc-team{font-size:13px}}
 @media(max-width:380px){.mc-live-score{grid-template-columns:1fr;justify-items:center;text-align:center}.mc-live-score strong:last-child{text-align:center}.mc-tip-form{align-items:stretch}}
+
+
+/* Matchcenter öppnas separat så startsidan förblir kort och lättnavigerad */
+nav .nav-matchcenter{appearance:none;border:1px solid #a34a60;background:linear-gradient(120deg,#a90e2d,#d7193f);color:#fff;border-radius:999px;padding:8px 13px;font:inherit;font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:900;cursor:pointer;box-shadow:0 5px 16px #d7193f30}
+nav .nav-matchcenter:hover{background:#ed294a;border-color:#ff91a2}
+nav .nav-matchcenter:focus-visible,.mc-close:focus-visible{outline:3px solid #e8c47e;outline-offset:3px}
+.matchcenter-dialog{width:min(1080px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 24px);margin:auto;padding:clamp(16px,3vw,30px);overflow:auto;background:radial-gradient(ellipse at 50% 0%,#26364b 0%,#111923 58%,#0b1019 100%);color:#f7f9fc;border:1px solid #536176;border-radius:14px;box-shadow:0 28px 100px #000c}
+.matchcenter-dialog::backdrop{background:#02050bdc;backdrop-filter:blur(6px)}
+.matchcenter-dialog #matchcenter{padding:10px 0 0;border:0;scroll-margin:0}
+.mc-dialog-bar{position:sticky;top:calc(-1 * clamp(16px,3vw,30px));z-index:3;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:calc(-1 * clamp(16px,3vw,30px)) calc(-1 * clamp(16px,3vw,30px)) 20px;padding:14px clamp(16px,3vw,30px);background:#0b111beF;border-bottom:1px solid #ffffff20;backdrop-filter:blur(12px)}
+.mc-dialog-label{font-size:10px;letter-spacing:2px;font-weight:900;color:#ff8195}
+.mc-close{border:1px solid #536176;border-radius:6px;padding:9px 13px;background:#202a39;color:#fff;font-size:11px;font-weight:900;cursor:pointer}
+.mc-close:hover{background:#a90e2d;border-color:#ff8195}
+.matchcenter-dialog .head{margin-bottom:20px}
+.matchcenter-dialog section{padding-block:10px}
+@media(max-width:620px){nav .nav-matchcenter{padding:7px 10px}.matchcenter-dialog{width:calc(100% - 12px);max-height:calc(100dvh - 12px);padding:14px;border-radius:10px}.mc-dialog-bar{top:-14px;margin:-14px -14px 16px;padding:12px 14px}.matchcenter-dialog #matchcenter{padding-top:6px}}
