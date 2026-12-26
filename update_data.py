@@ -142,10 +142,12 @@ def parse_season_statistics(scorers_html, clean_sheets_html, results_html):
         has_rank = bool(re.fullmatch(r"\\d+\\.?", first))
         if len(cells) >= 7:
             player = cells[1].strip() if has_rank or not first else first
+            player = re.sub(r"\\s+Stoke(?: City)?$", "", player, flags=re.I).strip()
             if player and player.lower() not in {"stoke", "stoke city"}:
                 goal_rows.append((player, number(cells[-1])))
         elif 5 <= len(cells) <= 6:
             player = cells[1].strip() if has_rank or not first else first
+            player = re.sub(r"\\s+Stoke(?: City)?$", "", player, flags=re.I).strip()
             if player and player.lower() not in {"stoke", "stoke city"}:
                 assist_rows.append((player, number(cells[-1])))
 
@@ -218,7 +220,7 @@ def build_season_stats_source():
         'Mål och assist: <a href="' + SCORERS_URL +
         '" target="_blank" rel="noopener noreferrer">TopScorersFootball</a>. '
         'Hållna nollor: <a href="' + CLEAN_SHEETS_URL +
-        '" target="_blank" rel="noopener noreferrer">Championshipsäsongen på Wikipedia</a>. '
+        '" target="_blank" rel="noopener noreferrer">Championshipsäsongen på Wikipedia</a> (data t.o.m. 19 dec 2026). '
         'Form: <a href="' + RESULTS_URL +
         '" target="_blank" rel="noopener noreferrer">11v11 – Stoke Citys matchresultat</a>.'
     )
