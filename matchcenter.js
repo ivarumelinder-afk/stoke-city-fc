@@ -126,11 +126,11 @@
       }
     } else if (canPredict(match, now)) {
       const form = el("form", "mc-tip-form");
-      const homeLabel = el("label", "", "Stoke / hemmalag");
+      const homeLabel = el("label", "", match.team1.replace(/ FC$/, "").replace(/ AFC$/, ""));
       const homeInput = el("input", "mc-goals");
       homeInput.type = "number"; homeInput.min = "0"; homeInput.max = "20"; homeInput.step = "1";
       homeInput.inputMode = "numeric"; homeInput.required = true; homeInput.setAttribute("aria-label","Mål för hemmalaget");
-      const awayLabel = el("label", "", "Bortalag");
+      const awayLabel = el("label", "", match.team2.replace(/ FC$/, "").replace(/ AFC$/, ""));
       const awayInput = el("input", "mc-goals");
       awayInput.type = "number"; awayInput.min = "0"; awayInput.max = "20"; awayInput.step = "1";
       awayInput.inputMode = "numeric"; awayInput.required = true; awayInput.setAttribute("aria-label","Mål för bortalaget");
@@ -173,11 +173,12 @@
       box.append(el("div", "mc-live-kicker", current ? "MATCHBEVAKNING" : finalScore(focus) ? "SENASTE VERIFIERADE RESULTAT" : "NÄSTA MATCH"));
       const line = el("div", "mc-live-score");
       const result = finalScore(focus);
+      const partial = halfTimeScore(focus);
       line.append(el("strong", "", focus.team1.replace(/ FC$/, "").replace(/ AFC$/, "")),
-        el("b", "", result ? result[0] + "–" + result[1] : "– : –"),
+        el("b", "", result ? result[0] + "–" + result[1] : partial ? partial[0] + "–" + partial[1] + " (HT)" : "– : –"),
         el("strong", "", focus.team2.replace(/ FC$/, "").replace(/ AFC$/, "")));
       box.append(line);
-      const state = current ? "Avspark har passerat. Matchkällan kontrolleras automatiskt var femte minut; resultat och händelser visas först när de publiceras." :
+      const state = current && partial ? "Halvtidsresultat rapporterat. Matchstatus och övriga händelser är inte tillgängliga i den här datakällan." : current ? "Avspark har passerat. Matchkällan kontrolleras automatiskt var femte minut; resultat och händelser visas först när de publiceras." :
         result ? "Slutresultat från OpenFootball. Händelsedata som inte finns i källan visas inte." :
         displayDate(focus) + " · " + displayKickoff(focus);
       box.append(el("p", "mc-live-note", state));
