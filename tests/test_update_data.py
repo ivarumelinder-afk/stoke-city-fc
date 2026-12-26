@@ -70,6 +70,9 @@ class MatchDataTests(unittest.TestCase):
         rendered = update_data.build_season_stats(stats)
         self.assertIn("Viktor Johansson", rendered)
         self.assertIn("—", rendered)
+        stats_without_clean_sheets = dict(stats)
+        stats_without_clean_sheets["clean_sheets"] = None
+        self.assertIn("Ej verifierat", update_data.build_season_stats(stats_without_clean_sheets))
 
     def test_season_statistics_reject_incomplete_sources(self):
         with self.assertRaises(RuntimeError):
