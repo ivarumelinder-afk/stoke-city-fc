@@ -46,10 +46,10 @@ class MatchDataTests(unittest.TestCase):
         <tr><td>Jack McGlynn</td><td>Stoke</td><td>USA</td><td>23</td><td>15%</td><td>285</td><td>5</td></tr>
         </table><table>
         <tr><th>Player</th><th>Club</th><th>Nationality</th><th>Age</th><th>Assists</th></tr>
-        <tr><td>Ethan Galbraith</td><td>Stoke</td><td>Northern Ireland</td><td>25</td><td>5</td></tr>
+        <tr><td>10.</td><td>Ethan Galbraith Stoke</td><td>Northern Ireland</td><td>25</td><td>5</td></tr>
         </table>"""
         clean_sheets = """<table><tr><th>#</th><th>Player</th><th>Club</th><th>Clean sheets</th></tr>
-        <tr><td>1</td><td>Viktor Johansson</td><td>Stoke City</td><td>8</td></tr></table>"""
+        <tr><td>1</td><td>V. Johansson</td><td>Stoke City</td><td>8</td><td>22</td></tr></table>"""
         results = """<table>
         <tr><td>28 Nov</td><td>West Ham v Stoke</td><td>L</td><td>1-0</td><td>League Championship</td></tr>
         <tr><td>5 Dec</td><td>Stoke v QPR</td><td>W</td><td>1-0</td><td>League Championship</td></tr>
