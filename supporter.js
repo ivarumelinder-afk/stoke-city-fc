@@ -200,7 +200,8 @@
       note.className = "profile-note";
       const statsMeta = window.STOKE_PLAYER_STATS?.meta || {};
       note.textContent = "Mål: öppna matchdata t.o.m. " + (statsMeta.goals_updated_through || "—") +
-        ". Assist och hållna nollor: senast kontrollerade 21 dec 2026. Ej verifierade värden räknas inte som noll.";
+        ". Assist och hållna nollor: t.o.m. " + (statsMeta.assists_updated_through || "—") +
+        ". Ej verifierade värden räknas inte som noll.";
       body.append(note);
       const source = document.createElement("a");
       source.href = "https://www.stokecityfc.com/teams/";
