@@ -221,11 +221,41 @@
   }
   function init() {
     const root = document.getElementById("matchcenter-list");
-    if (!root) return;
+    const dialog = document.getElementById("matchcenter-dialog");
+    const openButton = document.getElementById("matchcenter-open");
+    const closeButton = document.getElementById("matchcenter-close");
+    if (!root || !dialog || !openButton) return;
+    let pollTimer = null;
+    let hasLoaded = false;
+    const startWatching = () => {
+      if (pollTimer !== null) return;
+      if (!hasLoaded || !window.__STOKE_MATCHES__) fetchMatches();
+      hasLoaded = true;
+      pollTimer = window.setInterval(fetchMatches, POLL_MS);
+    };
+    const stopWatching = () => {
+      if (pollTimer !== null) window.clearInterval(pollTimer);
+      pollTimer = null;
+    };
+    openButton.addEventListener("click", () => {
+      if (!dialog.open) dialog.showModal();
+      openButton.setAttribute("aria-expanded", "true");
+      startWatching();
+    });
+    closeButton?.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("close", () => {
+      openButton.setAttribute("aria-expanded", "false");
+      stopWatching();
+      openButton.focus();
+    });
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog) dialog.close();
+    });
     document.getElementById("matchcenter-refresh")?.addEventListener("click", fetchMatches);
-    fetchMatches();
-    window.setInterval(fetchMatches, POLL_MS);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) fetchMatches(); });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && dialog.open) fetchMatches();
+    });
+    openButton.setAttribute("aria-expanded", "false");
   }
 
   const api = {isStokeTeam, validScore, finalScore, halfTimeScore, predictionPoints, kickoffTimestamp, matchKey, canPredict, savePrediction, loadPredictions};
