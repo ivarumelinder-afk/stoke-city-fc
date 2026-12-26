@@ -129,7 +129,7 @@ def fetch_standings():
 
 
 def parse_season_statistics(scorers_html, clean_sheets_html, results_html):
-    """Hämta Stoke-ledare och de fem senaste ligamatcherna från publika resultattabeller."""
+    """Hämta alla Stoke-ledare och de fem senaste ligamatcherna från publika tabeller."""
     scorers_parser = TableParser()
     scorers_parser.feed(scorers_html)
     goal_rows = []
@@ -138,18 +138,23 @@ def parse_season_statistics(scorers_html, clean_sheets_html, results_html):
         joined = " ".join(cells).lower()
         if "stoke" not in joined:
             continue
-        if len(cells) >= 7 and ("george hirst" in joined or "jack mcglynn" in joined):
-            player = next((name for name in ("George Hirst", "Jack McGlynn") if name.lower() in joined), None)
-            if player:
+        first = cells[0].strip() if cells else ""
+        has_rank = bool(re.fullmatch(r"\\d+\\.?", first))
+        if len(cells) >= 7:
+            player = cells[1].strip() if has_rank or not first else first
+            if player and player.lower() not in {"stoke", "stoke city"}:
                 goal_rows.append((player, number(cells[-1])))
-        if "ethan galbraith" in joined and len(cells) >= 5:
-            assist_rows.append(("Ethan Galbraith", number(cells[-1])))
+        elif 5 <= len(cells) <= 6:
+            player = cells[1].strip() if has_rank or not first else first
+            if player and player.lower() not in {"stoke", "stoke city"}:
+                assist_rows.append((player, number(cells[-1])))
 
     if not goal_rows or not assist_rows:
         raise RuntimeError("TopScorersFootball saknar Stoke-spelarnas mål- eller assistuppgifter.")
     top_goals = max(value for _, value in goal_rows)
     top_scorers = sorted({name for name, value in goal_rows if value == top_goals})
     top_assists = max(value for _, value in assist_rows)
+    top_assist_players = sorted({name for name, value in assist_rows if value == top_assists})
 
     clean_parser = TableParser()
     clean_parser.feed(clean_sheets_html)
@@ -177,13 +182,12 @@ def parse_season_statistics(scorers_html, clean_sheets_html, results_html):
     return {
         "goals_players": top_scorers,
         "goals": top_goals,
-        "assists_player": "Ethan Galbraith",
+        "assists_players": top_assist_players,
         "assists": top_assists,
         "clean_sheets_player": "Viktor Johansson",
         "clean_sheets": clean_sheets,
         "form": "".join(results[-5:]),
     }
-
 
 def fetch_season_statistics():
     return parse_season_statistics(
@@ -198,7 +202,7 @@ def build_season_stats(stats):
     form_display = " ".join(form_labels[result] for result in stats["form"])
     cards = [
         (" & ".join(stats["goals_players"]), str(stats["goals"]) + " mål var", "Flest mål"),
-        (stats["assists_player"], str(stats["assists"]) + " assist", "Flest assist"),
+        (" & ".join(stats["assists_players"]), str(stats["assists"]) + " assist var", "Flest assist"),
         (stats["clean_sheets_player"], str(stats["clean_sheets"]) + " nollor", "Flest nollor · Championship"),
         (form_display, "Senaste fem ligamatcherna · äldst → nyast", "Lagets form"),
     ]
