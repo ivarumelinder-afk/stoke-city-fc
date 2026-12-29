@@ -60,6 +60,29 @@
     const kickoff = kickoffTimestamp(match);
     return kickoff === null ? true : kickoff > now;
   }
+  function mergeMatchData(primary, supplement) {
+    const merged = (Array.isArray(primary) ? primary : []).map(match => ({...match}));
+    const normalizeTeam = name => String(name || "").toLowerCase()
+      .replace(/\s+(fc|afc)$/i, "").replace(/[^a-z0-9]/g, "");
+    for (const extra of (Array.isArray(supplement) ? supplement : [])) {
+      if (!extra || !extra.date || !extra.team1 || !extra.team2) continue;
+      const home = normalizeTeam(extra.team1), away = normalizeTeam(extra.team2);
+      const existing = merged.find(match =>
+        normalizeTeam(match.team1) === home && normalizeTeam(match.team2) === away);
+      if (existing) {
+        if (extra.date) existing.date = extra.date;
+        if (extra.time && /^([01]?\d|2[0-3]):[0-5]\d$/.test(extra.time)) existing.time = extra.time;
+        if (!finalScore(existing) && finalScore(extra)) existing.score = extra.score;
+      } else {
+        merged.push({...extra});
+      }
+    }
+    return merged.sort((a,b) => {
+      const key = match => String(match.date || "") + "T" +
+        (typeof match.time === "string" && /^([01]?\d|2[0-3]):[0-5]\d$/.test(match.time) ? match.time.padStart(5,"0") : "99:99");
+      return key(a).localeCompare(key(b));
+    });
+  }
   function matchKey(match) {
     return [match.date, match.team1, match.team2].join("|");
   }
@@ -185,7 +208,7 @@
       return kick !== null && kick <= now && now-kick <= 6*60*60*1000 && !finalScore(match);
     });
     const upcoming = ordered.filter(match => isUpcomingMatch(match, now) && !finalScore(match)).slice(0,6);
-    const recent = ordered.filter(match => finalScore(match)).slice(-5).reverse();
+    const recent = ordered.filter(match => finalScore(match) && match.date <= stockholmDateKey(now)).slice(-8).reverse();
     const focus = current || upcoming[0] || recent[0];
     live.replaceChildren();
     if (focus) {
@@ -212,7 +235,7 @@
     if (!shown.length) root.append(el("p", "mc-empty", "Matchlistan är tom just nu."));
     shown.forEach(match => root.append(renderMatch(match, predictions, now)));
     const time = updatedAt ? new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Stockholm",hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"}) .format(updatedAt) : "inte hämtad ännu";
-    meta.textContent = "Matchdata senast kontrollerad: " + time + " · Källa: OpenFootball. Uppdateras automatiskt var femte minut när sidan är öppen.";
+    meta.textContent = "Matchdata senast kontrollerad: " + time + " · Källor: OpenFootball och kompletterade verifierade resultat. Uppdateras automatiskt var femte minut när sidan är öppen.";
   }
   async function fetchMatches() {
     const status = document.getElementById("matchcenter-connection");
@@ -226,7 +249,7 @@
       if (!response.ok) throw new Error("HTTP " + response.status);
       const payload = await response.json();
       if (!payload || !Array.isArray(payload.matches) || !payload.matches.length) throw new Error("Matchkällan saknar matcher.");
-      const stoke = payload.matches.filter(match => (isStokeTeam(match.team1) || isStokeTeam(match.team2)) &&
+      const stoke = mergeMatchData(payload.matches, window.STOKE_MATCH_SUPPLEMENT || []).filter(match => (isStokeTeam(match.team1) || isStokeTeam(match.team2)) &&
         typeof match.date === "string" && typeof match.team1 === "string" && typeof match.team2 === "string");
       if (!stoke.length) throw new Error("Kunde inte hitta Stoke City i matchkällan.");
       window.__STOKE_MATCHES__ = stoke;
