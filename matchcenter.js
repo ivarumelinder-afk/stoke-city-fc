@@ -4,6 +4,7 @@
   const STORAGE_KEY = "stoke-match-predictions-v1";
   const POLL_MS = 5 * 60 * 1000;
   const MONTHS = {jan:0,feb:1,mar:2,apr:3,maj:4,may:4,jun:5,jul:6,aug:7,sep:8,okt:9,oct:9,nov:10,dec:11};
+  let fetchInFlight = false;
 
   function isStokeTeam(name) {
     return typeof name === "string" && name.trim().toLowerCase().startsWith("stoke city");
@@ -41,11 +42,23 @@
     return utcGuess - (representedAsUtc - utcGuess);
   }
   function kickoffTimestamp(match) {
-    if (!match || typeof match.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(match.date)) return null;
+    if (!match || typeof match.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(match.date) ||
+        typeof match.time !== "string" || !/^([01]?\d|2[0-3]):[0-5]\d$/.test(match.time)) return null;
     const [year, month, day] = match.date.split("-").map(Number);
-    const time = typeof match.time === "string" && /^([01]?\d|2[0-3]):[0-5]\d$/.test(match.time)
-      ? match.time.split(":").map(Number) : [0,0];
-    return swedishTimestamp(year, month-1, day, time[0], time[1]);
+    const [hour, minute] = match.time.split(":").map(Number);
+    return swedishTimestamp(year, month-1, day, hour, minute);
+  }
+  function stockholmDateKey(now=Date.now()) {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone:"Europe/Stockholm", year:"numeric", month:"2-digit", day:"2-digit"
+    }).formatToParts(new Date(now));
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    return values.year + "-" + values.month + "-" + values.day;
+  }
+  function isUpcomingMatch(match, now=Date.now()) {
+    if (!match || typeof match.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(match.date) || match.date < stockholmDateKey(now)) return false;
+    const kickoff = kickoffTimestamp(match);
+    return kickoff === null ? true : kickoff > now;
   }
   function matchKey(match) {
     return [match.date, match.team1, match.team2].join("|");
@@ -62,6 +75,10 @@
     if (!match.time || !/^([01]?\d|2[0-3]):[0-5]\d$/.test(match.time)) return "Avsparkstid ej bekräftad";
     const timestamp = kickoffTimestamp(match);
     return new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Stockholm",hour:"2-digit",minute:"2-digit"}).format(new Date(timestamp)) + " svensk tid";
+  }
+  function safeStorage() {
+    try { return window.localStorage; }
+    catch (_) { return null; }
   }
   function loadPredictions(storage) {
     try {
@@ -141,13 +158,13 @@
       const feedback = el("p", "mc-feedback");
       form.addEventListener("submit", event => {
         event.preventDefault();
-        const result = savePrediction(window.localStorage, match, Number(homeInput.value), Number(awayInput.value));
+        const result = savePrediction(safeStorage(), match, Number(homeInput.value), Number(awayInput.value));
         if (!result.ok) { feedback.textContent = result.reason; return; }
         renderAll(window.__STOKE_MATCHES__ || [], window.__STOKE_LAST_UPDATE__ || null);
       });
       prediction.append(form, feedback);
     } else {
-      prediction.append(el("p", "mc-hint", "Tippningen är stängd efter avspark."));
+      prediction.append(el("p", "mc-hint", kickoffTimestamp(match) === null ? "Tipset öppnar när en bekräftad avsparkstid finns." : "Tippningen är stängd efter avspark."));
     }
     card.append(prediction);
     return card;
@@ -159,12 +176,15 @@
     if (!root || !live || !meta) return;
     const now = Date.now();
     const stoke = matches.filter(match => isStokeTeam(match.team1) || isStokeTeam(match.team2));
-    const ordered = stoke.slice().sort((a,b) => (kickoffTimestamp(a) ?? 0) - (kickoffTimestamp(b) ?? 0));
+    const ordered = stoke.slice().sort((a,b) => {
+      const key = match => match.date + "T" + (typeof match.time === "string" && /^([01]?\d|2[0-3]):[0-5]\d$/.test(match.time) ? match.time.padStart(5,"0") : "99:99");
+      return key(a).localeCompare(key(b));
+    });
     const current = ordered.find(match => {
       const kick = kickoffTimestamp(match);
       return kick !== null && kick <= now && now-kick <= 6*60*60*1000 && !finalScore(match);
     });
-    const upcoming = ordered.filter(match => kickoffTimestamp(match) > now && !finalScore(match)).slice(0,6);
+    const upcoming = ordered.filter(match => isUpcomingMatch(match, now) && !finalScore(match)).slice(0,6);
     const recent = ordered.filter(match => finalScore(match)).slice(-5).reverse();
     const focus = current || upcoming[0] || recent[0];
     live.replaceChildren();
@@ -186,7 +206,7 @@
     } else {
       live.append(el("p", "mc-empty", "Inga Stoke-matcher hittades i den anslutna matchkällan."));
     }
-    const predictions = loadPredictions(window.localStorage);
+    const predictions = loadPredictions(safeStorage());
     const shown = [...recent, ...upcoming];
     root.replaceChildren();
     if (!shown.length) root.append(el("p", "mc-empty", "Matchlistan är tom just nu."));
@@ -197,7 +217,8 @@
   async function fetchMatches() {
     const status = document.getElementById("matchcenter-connection");
     const button = document.getElementById("matchcenter-refresh");
-    if (document.hidden) return;
+    if (document.hidden || fetchInFlight) return;
+    fetchInFlight = true;
     if (button) button.disabled = true;
     if (status) status.textContent = "Hämtar senaste publicerade matchdata …";
     try {
@@ -216,6 +237,7 @@
       if (status) status.textContent = "Kunde inte hämta ny matchdata just nu. Visar senast tillgängliga matchlista om sådan finns. " + (error && error.message ? error.message : "");
       if (window.__STOKE_MATCHES__) renderAll(window.__STOKE_MATCHES__, window.__STOKE_LAST_UPDATE__);
     } finally {
+      fetchInFlight = false;
       if (button) button.disabled = false;
     }
   }
@@ -289,7 +311,7 @@
     openButton.setAttribute("aria-expanded", "false");
   }
 
-  const api = {isStokeTeam, validScore, finalScore, halfTimeScore, predictionPoints, kickoffTimestamp, matchKey, canPredict, savePrediction, loadPredictions};
+  const api = {isStokeTeam, validScore, finalScore, halfTimeScore, predictionPoints, kickoffTimestamp, isUpcomingMatch, matchKey, canPredict, savePrediction, loadPredictions};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document !== "undefined") {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

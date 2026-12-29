@@ -18,6 +18,10 @@ const kickoff = mc.kickoffTimestamp(match);
 assert.equal(mc.canPredict(match,kickoff-1), true);
 assert.equal(mc.canPredict(match,kickoff), false, "tips ska låsas exakt vid avspark");
 assert.equal(mc.canPredict({...match,score:{ft:[0,0]}},kickoff-1000), false);
+assert.equal(mc.kickoffTimestamp({date:"2027-01-02"}), null, "saknad avsparkstid får inte bli midnatt");
+assert.equal(mc.canPredict({date:"2027-01-02",team1:"Stoke City",team2:"Wrexham"},kickoff-1000), false);
+assert.equal(mc.isUpcomingMatch({date:"2027-01-02",team1:"Stoke City",team2:"Wrexham"},Date.UTC(2027,0,1,12)), true);
+assert.equal(mc.isUpcomingMatch({date:"2026-12-31",team1:"Stoke City",team2:"Wrexham"},Date.UTC(2027,0,1,12)), false);
 
 const memory = new Map();
 const storage = {
@@ -31,4 +35,6 @@ assert.deepEqual(mc.loadPredictions(storage)[mc.matchKey(match)] && {
 },{home:2,away:1});
 assert.equal(mc.savePrediction(storage,match,21,0,kickoff-1).ok,false);
 assert.equal(mc.savePrediction(storage,match,1,1,kickoff).ok,false);
+assert.deepEqual(mc.loadPredictions(null), {});
+assert.equal(mc.savePrediction(null,match,1,0,kickoff-1).ok, false, "tips ska ge begripligt fel om lagring saknas");
 console.log("Matchcenter: alla tester godkända.");
