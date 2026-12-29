@@ -232,6 +232,7 @@
       window.__STOKE_MATCHES__ = stoke;
       window.__STOKE_LAST_UPDATE__ = new Date();
       renderAll(stoke, window.__STOKE_LAST_UPDATE__);
+      document.dispatchEvent(new CustomEvent("stoke:matches-updated", {detail:{matches:stoke, updatedAt:window.__STOKE_LAST_UPDATE__}}));
       if (status) status.textContent = "Ansluten · inga livehändelser hittas påhittade; endast publicerad matchdata visas.";
     } catch (error) {
       if (status) status.textContent = "Kunde inte hämta ny matchdata just nu. Visar senast tillgängliga matchlista om sådan finns. " + (error && error.message ? error.message : "");
