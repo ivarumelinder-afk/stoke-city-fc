@@ -4,6 +4,8 @@ import csv
 import io
 import json
 import re
+import time
+import urllib.error
 import urllib.request
 from html import escape
 from datetime import date, datetime
@@ -73,7 +75,8 @@ class TableParser(HTMLParser):
             self.table = None
 
 
-def fetch_text(url):
+def fetch_text(url, retries=3, retry_delay=2):
+    """Hämta text med exponentiell retry vid tillfälliga nätverksfel och HTTP 5xx."""
     request = urllib.request.Request(
         url, headers={
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
@@ -81,8 +84,19 @@ def fetch_text(url):
             "Accept-Language": "en-GB,en;q=0.9",
         }
     )
-    with urllib.request.urlopen(request, timeout=40) as response:
-        return response.read().decode("utf-8", errors="replace")
+    for attempt in range(retries + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=40) as response:
+                return response.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError as error:
+            retryable = error.code in (408, 429) or 500 <= error.code <= 599
+            if not retryable or attempt >= retries:
+                raise
+        except (urllib.error.URLError, TimeoutError, OSError):
+            if attempt >= retries:
+                raise
+        time.sleep(retry_delay * (2 ** attempt))
+    raise RuntimeError("Hämtningen misslyckades utan ett specificerat nätverksfel.")
 
 
 def fetch_fixtures():

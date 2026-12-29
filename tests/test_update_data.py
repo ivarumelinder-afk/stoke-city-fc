@@ -1,9 +1,28 @@
 import unittest
+import urllib.error
+from unittest import mock
 from datetime import date
 
 import update_data
 
 
+class FetchRetryTests(unittest.TestCase):
+    def test_fetch_text_retries_temporary_http_503(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.return_value = b"ok"
+        temporary_error = urllib.error.HTTPError("https://example.test/data", 503, "Service Unavailable", None, None)
+        with mock.patch.object(update_data.urllib.request, "urlopen", side_effect=[temporary_error, response]) as urlopen, mock.patch.object(update_data.time, "sleep") as sleep:
+            self.assertEqual(update_data.fetch_text("https://example.test/data"), "ok")
+        self.assertEqual(urlopen.call_count, 2)
+        sleep.assert_called_once_with(2)
+
+    def test_fetch_text_does_not_retry_permanent_http_404(self):
+        not_found = urllib.error.HTTPError("https://example.test/data", 404, "Not Found", None, None)
+        with mock.patch.object(update_data.urllib.request, "urlopen", side_effect=not_found) as urlopen, mock.patch.object(update_data.time, "sleep") as sleep:
+            with self.assertRaises(urllib.error.HTTPError):
+                update_data.fetch_text("https://example.test/data")
+        urlopen.assert_called_once()
+        sleep.assert_not_called()
 class MatchDataTests(unittest.TestCase):
     def setUp(self):
         self.today = date(2026, 12, 25)
