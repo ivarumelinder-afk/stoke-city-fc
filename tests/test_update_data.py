@@ -124,5 +124,68 @@ class MatchDataTests(unittest.TestCase):
         self.assertIn("16:00 svensk tid", left + right)
 
 
+class SupplementalMatchDataTests(unittest.TestCase):
+    def test_parse_11v11_recent_stoke_results(self):
+        html = """
+        <ul>
+          <li>26 Dec 2026 | Stoke City v Wrexham | 1-2</li>
+          <li>19 Dec 2026 | Burnley v Stoke City | 3-3</li>
+          <li>29 Dec 2026 | Bristol City v Stoke City</li>
+        </ul>
+        """
+        results = update_data.parse_11v11_results(html)
+        self.assertEqual(len(results), 2)
+        self.assertEqual(results[0]["date"], "2026-12-26")
+        self.assertEqual(results[0]["score"]["ft"], [1, 2])
+        self.assertEqual(results[1]["team1"], "Burnley")
+        self.assertEqual(results[1]["score"]["ft"], [3, 3])
+
+    def test_merge_recent_results_into_matches_without_overwriting_verified_scores(self):
+        matches = [
+            {"date": "2026-12-26", "team1": "Stoke City FC", "team2": "Wrexham AFC"},
+            {"date": "2026-12-19", "team1": "Burnley FC", "team2": "Stoke City FC",
+             "score": {"ft": [3, 3]}},
+        ]
+        supplemental = [
+            {"date": "2026-12-26", "team1": "Stoke City", "team2": "Wrexham",
+             "score": {"ft": [1, 2]}},
+            {"date": "2026-12-19", "team1": "Burnley", "team2": "Stoke City",
+             "score": {"ft": [0, 0]}},
+        ]
+        merged = update_data.merge_match_results(matches, supplemental)
+        self.assertEqual(len(merged), 2)
+        by_date = {match["date"]: match["score"]["ft"] for match in merged}
+        self.assertEqual(by_date["2026-12-26"], [1, 2])
+        self.assertEqual(by_date["2026-12-19"], [3, 3])
+
+    def test_verified_fixture_times_and_moved_date(self):
+        matches = [
+            {"date": "2027-01-01", "team1": "West Bromwich Albion FC", "team2": "Stoke City FC"},
+            {"date": "2027-01-16", "team1": "Stoke City FC", "team2": "Derby County FC"},
+            {"date": "2027-01-23", "team1": "Preston North End FC", "team2": "Stoke City FC"},
+            {"date": "2027-01-26", "team1": "Stoke City FC", "team2": "Blackburn Rovers FC"},
+        ]
+        updated = update_data.apply_verified_fixture_updates(matches)
+        self.assertEqual([(m["date"], m["time"]) for m in updated], [
+            ("2027-01-01", "15:00"), ("2027-01-16", "12:30"),
+            ("2027-01-22", "20:00"), ("2027-01-26", "19:45"),
+        ])
+        left, right, count = update_data.build_fixtures(updated, date(2026, 12, 30))
+        self.assertEqual(count, 4)
+        self.assertIn("16:00 svensk tid", left)
+        self.assertIn("13:30 svensk tid", left)
+        self.assertIn("21:00 svensk tid", left)
+
+    def test_match_supplement_script_contains_confirmed_times_and_scores(self):
+        matches = [
+            {"date": "2026-12-26", "team1": "Stoke City", "team2": "Wrexham",
+             "score": {"ft": [1, 2]}},
+            {"date": "2027-01-16", "time": "12:30", "team1": "Stoke City", "team2": "Derby County"},
+        ]
+        script = update_data.build_match_supplement_script(matches)
+        self.assertIn('"score":{"ft":[1,2]}', script)
+        self.assertIn('"time":"12:30"', script)
+
+
 if __name__ == "__main__":
     unittest.main()

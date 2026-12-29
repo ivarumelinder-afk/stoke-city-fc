@@ -27,7 +27,7 @@ STOKE_ASSISTS = {
     "Svante Ingelsson": 0, "Tomáš Rigo": 1, "Ben Gibson": 0,
     "Ben Pearson": 0, "Tyler Martin": 0, "Aaron Cresswell": 0,
 }
-RESULTS_URL = "https://www.11v11.com/teams/stoke-city/tab/matches/"
+RESULTS_URL = "https://www.11v11.com/teams/stoke-city/option/fixtures/"
 INDEX = "index.html"
 STOKE = "Stoke City FC"
 MONTHS = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"]
@@ -102,6 +102,142 @@ def fetch_text(url, retries=3, retry_delay=2):
 def fetch_fixtures():
     return json.loads(fetch_text(FIXTURES_URL))
 
+
+
+class ResultTextParser(HTMLParser):
+    """Samla matchrader från 11v11:s publika resultatsida."""
+    def __init__(self):
+        super().__init__()
+        self.lines = []
+        self.current = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() in {"li", "tr", "p", "br", "h2", "h3"}:
+            if self.current:
+                self.lines.append(" ".join(" ".join(self.current).split()))
+                self.current = []
+
+    def handle_data(self, data):
+        if data and data.strip():
+            self.current.append(data.strip())
+
+    def handle_endtag(self, tag):
+        if tag.lower() in {"li", "tr", "p", "h2", "h3"} and self.current:
+            self.lines.append(" ".join(" ".join(self.current).split()))
+            self.current = []
+
+    def text_lines(self):
+        if self.current:
+            self.lines.append(" ".join(" ".join(self.current).split()))
+            self.current = []
+        return self.lines
+
+
+# Verifierade brittiska avsparkstider och flyttad matchdag. Tiderna konverteras
+# senare med ZoneInfo till Europe/Stockholm; klockslagen här är UK-lokal tid.
+# EFL:s TV-urval 5 nov 2026 bekräftar 16 jan och 22 jan; övriga är publicerade
+# spelschematider kontrollerade mot flera aktuella fixturelistor 29 dec 2026.
+VERIFIED_FIXTURE_UPDATES = {
+    ("west bromwich albion", "stoke city"): ("2027-01-01", "15:00"),
+    ("stoke city", "derby county"): ("2027-01-16", "12:30"),
+    ("preston north end", "stoke city"): ("2027-01-22", "20:00"),
+    ("stoke city", "blackburn rovers"): ("2027-01-26", "19:45"),
+    ("stoke city", "portsmouth"): ("2027-01-30", "15:00"),
+    ("birmingham city", "stoke city"): ("2027-02-06", "15:00"),
+}
+
+
+def fixture_pair(match):
+    return (
+        clean_name(match.get("team1", "")).lower(),
+        clean_name(match.get("team2", "")).lower(),
+    )
+
+
+def apply_verified_fixture_updates(matches):
+    """Fyll i verifierade brittiska avsparkstider och flyttade speldatum."""
+    updated = []
+    for original in matches:
+        match = dict(original)
+        pair = fixture_pair(match)
+        correction = VERIFIED_FIXTURE_UPDATES.get(pair)
+        if correction and not finished_score(match, date(2027, 5, 31)):
+            match["date"], match["time"] = correction
+            match["time_source"] = "Verifierat publicerat spelschema"
+        updated.append(match)
+    return updated
+
+
+def parse_11v11_results(html):
+    """Läs färdigspelade Stoke-resultat ur 11v11:s publika resultatsida."""
+    parser = ResultTextParser()
+    parser.feed(html or "")
+    results = []
+    row_pattern = re.compile(
+        r"(?P<date>\d{1,2}\s+[A-Za-z]{3}\s+20\d{2})\s*\|?\s*"
+        r"(?P<home>[^|]{2,80}?)\s+v\s+(?P<away>[^|]{2,80}?)\s*\|?\s*"
+        r"(?P<home_goals>\d{1,2})\s*[-–]\s*(?P<away_goals>\d{1,2})\b",
+        re.IGNORECASE,
+    )
+    for line in parser.text_lines():
+        match = row_pattern.search(line)
+        if not match:
+            continue
+        home, away = match.group("home").strip(), match.group("away").strip()
+        if not (is_stoke_team(home) or is_stoke_team(away)):
+            continue
+        try:
+            played = datetime.strptime(match.group("date"), "%d %b %Y").date()
+        except ValueError:
+            continue
+        results.append({
+            "date": played.isoformat(),
+            "team1": home,
+            "team2": away,
+            "score": {"ft": [int(match.group("home_goals")), int(match.group("away_goals"))]},
+        })
+    return results
+
+
+def merge_match_results(matches, supplemental_results):
+    """Lägg till verifierade resultat utan att ersätta befintliga slutresultat."""
+    merged = [dict(match) for match in matches]
+    for supplement in supplemental_results:
+        pair = fixture_pair(supplement)
+        existing = next(
+            (match for match in merged
+             if fixture_pair(match) == pair and match.get("date") == supplement.get("date")),
+            None,
+        )
+        if existing is None:
+            merged.append(dict(supplement))
+        elif finished_score(existing, date(2027, 5, 31)) is None:
+            existing["score"] = supplement["score"]
+    return sorted(merged, key=lambda match: (match.get("date", ""), match.get("time", "99:99")))
+
+
+def fetch_recent_results():
+    html = fetch_text(RESULTS_URL)
+    results = parse_11v11_results(html)
+    if not results:
+        raise RuntimeError("11v11-sidan gav inga verifierbara Stoke-resultat.")
+    return results
+
+
+def build_match_supplement_script(matches):
+    """Bädda in verifierade resultat och matchtidskorrigeringar för Matchcenter."""
+    payload = [
+        {
+            "date": match["date"],
+            "time": match.get("time"),
+            "team1": match["team1"],
+            "team2": match["team2"],
+            **({"score": match["score"]} if finished_score(match, date(2027, 5, 31)) is not None else {}),
+        }
+        for match in matches
+        if is_stoke_team(match.get("team1")) or is_stoke_team(match.get("team2"))
+    ]
+    return "window.STOKE_MATCH_SUPPLEMENT = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";"
 
 def number(value):
     match = re.search(r"-?\d+", value.replace(",", ""))
@@ -383,7 +519,7 @@ def build_latest_result(matches, today):
     return (
         '<div class="feature-kicker">Senaste resultat · ' + date_text + '</div>'
         + '<h3>' + home + ' ' + str(score[0]) + '–' + str(score[1]) + ' ' + away + '</h3>'
-        + '<p class="result-note">Slutresultat · källa: OpenFootball (football.json).</p>'
+        + '<p class="result-note">Slutresultat · källor: OpenFootball och 11v11.</p>'
     )
 
 
@@ -478,6 +614,14 @@ def main():
     if not matches:
         raise RuntimeError("Matchkällan returnerade inga matcher.")
 
+    matches = apply_verified_fixture_updates(matches)
+    try:
+        supplemental_results = fetch_recent_results()
+        matches = merge_match_results(matches, supplemental_results)
+        print(f"Hämtade {len(supplemental_results)} verifierade Stoke-resultat från 11v11.")
+    except Exception as error:
+        print("VARNING: 11v11-resultat kunde inte hämtas; använder OpenFootball-data: " + str(error))
+
     table_html, stoke, team_count = build_table(standings)
     left_html, right_html, fixture_count = build_fixtures(matches, today)
     result_html = build_latest_result(matches, today)
@@ -507,6 +651,7 @@ def main():
         document = replace_block(document, "SEASON-STATS", build_season_stats(season_stats))
         document = replace_block(document, "SEASON-STATS-SOURCE", build_season_stats_source())
         document = replace_block(document, "PLAYER-STATS", build_player_stats_script(season_stats))
+    document = replace_block(document, "MATCH-SUPPLEMENT", build_match_supplement_script(matches))
     document = replace_block(document, "FORM", form_html)
     document = re.sub(
         r'(<div class="stats">).*?(</div></div></section>)',
