@@ -2,7 +2,7 @@
 const assert = require("node:assert/strict");
 const {FORMATIONS, assignPlayer, validAssignments, availablePlayers} = require("../lineup.js");
 const players = [{id:"1:A"},{id:"2:B"},{id:"3:C"}];
-assert.deepEqual(Object.keys(FORMATIONS), ["433","4231","352","442"]);
+assert.deepEqual(Object.keys(FORMATIONS), ["352","433","442","4231"]);
 for (const formation of Object.values(FORMATIONS)) assert.equal(formation.flat().length, 11);
 let assignments = {};
 assignments = assignPlayer(assignments, 0, "1:A");
