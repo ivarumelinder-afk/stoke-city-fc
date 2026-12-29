@@ -133,7 +133,7 @@ class ResultTextParser(HTMLParser):
         return self.lines
 
 
-VERIFIED_FIXTURE_UPDATES = {
+# Verifierade brittiska avsparkstider och flyttad matchdag. Tiderna konverteras\n# senare med ZoneInfo till Europe/Stockholm; klockslagen här är UK-lokal tid.\n# EFL:s TV-urval 5 nov 2026 bekräftar 16 jan och 22 jan; övriga är publicerade\n# spelschematider kontrollerade mot flera aktuella fixturelistor 29 dec 2026.\nVERIFIED_FIXTURE_UPDATES = {
     ("west bromwich albion", "stoke city"): ("2027-01-01", "15:00"),
     ("stoke city", "derby county"): ("2027-01-16", "12:30"),
     ("preston north end", "stoke city"): ("2027-01-22", "20:00"),
