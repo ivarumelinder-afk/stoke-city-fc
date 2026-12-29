@@ -28,6 +28,10 @@ jobs:
         run: node --check matchcenter.js
       - name: Kontrollera designanimationer
         run: node --check design.js
+      - name: Kontrollera startelva-JavaScript
+        run: node --check lineup.js
+      - name: Testa startelva och formationer
+        run: node tests/test_lineup.js
       - name: Testa Matchcenter, tips och poäng
         run: node tests/test_matchcenter.js
       - name: Testa längd och vikt i spelarprofiler
@@ -40,7 +44,7 @@ jobs:
           from pathlib import Path
           import re
           html = Path("index.html").read_text(encoding="utf-8")
-          for asset in ("supporter.css", "supporter.js", "matchcenter.js"):
+          for asset in ("supporter.css", "supporter.js", "matchcenter.js", "lineup.css", "lineup.js"):
               assert asset in html, f"Saknad koppling: {asset}"
           for name in ("TABLE", "FIXTURES-LEFT", "FIXTURES-RIGHT", "RESULT", "FORM", "SEASON-STATS", "SEASON-STATS-SOURCE", "PLAYER-STATS"):
               assert f"<!-- AUTO:{name}:START -->" in html, f"Saknar startmarkör: {name}"
@@ -53,5 +57,6 @@ jobs:
           assert '<dialog id="matchcenter-dialog"' not in html, "Matchcenter ska inte vara beroende av dialog.showModal"
           js = Path("matchcenter.js").read_text(encoding="utf-8")
           assert 'document.addEventListener("click"' in js and 'openView();' in js and 'closeView();' in js, "Saknar öppna/stäng-hantering"
-          print("HTML-kopplingar, Matchcenter-vy och uppdateringsmarkörer OK")
+          assert 'id="bygg-elva"' in html and 'id="lineup-pitch"' in html, "Saknar startelva"
+          print("HTML-kopplingar, Matchcenter-vy, startelva och uppdateringsmarkörer OK")
           PY
