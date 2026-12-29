@@ -75,6 +75,8 @@ class MatchDataTests(unittest.TestCase):
         self.assertIn('"George Hirst":{"goals":5,"assists":1}', script)
         rendered = update_data.build_season_stats(stats)
         self.assertIn("Viktor Johansson", rendered)
+        self.assertIn('<strong>George Hirst &amp; Jack McGlynn</strong><small class="stat-detail">5 mål var</small>', rendered)
+        self.assertNotIn("<strong>George Hirst &amp; Jack McGlynn<small>", rendered)
         self.assertIn("—", rendered)
         stats["form"] = "WDL"
         self.assertIn("V O F", update_data.build_season_stats(stats))
