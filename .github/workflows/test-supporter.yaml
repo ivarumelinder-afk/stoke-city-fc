@@ -62,5 +62,22 @@ jobs:
           js = Path("matchcenter.js").read_text(encoding="utf-8")
           assert 'document.addEventListener("click"' in js and 'openView();' in js and 'closeView();' in js, "Saknar öppna/stäng-hantering"
           assert 'id="bygg-elva"' in html and 'id="lineup-pitch"' in html, "Saknar startelva"
-          print("HTML-kopplingar, Matchcenter-vy, startelva och uppdateringsmarkörer OK")
+          assert "Alla avsparkstider visas i svensk tid (Europe/Stockholm)" in html, "Spelschemats tidsnotis ska ange svensk tid"
+          assert "Avsparkstider visas i brittisk lokal tid" not in html, "Gammal motsägande tidsnotis finns kvar"
+          assert "Uttrycket populariserades av fotbollsexperten Andy Gray" in html, "Saknar korrekt citatursprung"
+          assert "Thomas Müller hänvisade senare skämtsamt" in html, "Saknar förklaring om Thomas Müllers senare referens"
+          stats_start = html.index('<section id="statistik">')
+          stats_end = html.index('<section id="supporter">', stats_start)
+          stats_hub = html[stats_start:stats_end]
+          for section_id in ("spelarform", "sasongsrekord"):
+              assert ('id="' + section_id + '"') in stats_hub, f"{section_id} ska ligga i den samlade statistikdelen"
+          assert stats_hub.count("<section") == 1, "Statistik, spelarkort och rekord ska vara en sammanhängande sektion"
+          nav_start = html.index('<nav id="nav">')
+          nav_end = html.index("</nav>", nav_start)
+          nav = html[nav_start:nav_end]
+          assert '<details class="nav-more">' in nav and "nav-more-links" in nav, "Sekundära menyval ska ligga under Mer"
+          assert 'href="#spelarform"' not in nav and 'href="#sasongsrekord"' not in nav, "Spelarkort och rekord ska nås via statistikdelen"
+          menu_start = html.index('<button class="menu"')
+          assert 'aria-expanded="false"' in html[menu_start:menu_start+220], "Mobilmenyn ska ha aria-expanded"
+          print("HTML-kopplingar, Matchcenter, startelva, tidsnotis, citatursprung, statistiknav och meny OK")
           PY
