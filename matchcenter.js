@@ -259,7 +259,8 @@
       if (status) status.textContent = "Ansluten · inga livehändelser hittas påhittade; endast publicerad matchdata visas.";
     } catch (error) {
       if (status) status.textContent = "Kunde inte hämta ny matchdata just nu. Visar senast tillgängliga matchlista om sådan finns. " + (error && error.message ? error.message : "");
-      const fallback = window.__STOKE_MATCHES__ || window.STOKE_MATCH_SUPPLEMENT || [];\n      if (fallback.length) { window.__STOKE_MATCHES__ = fallback; renderAll(fallback, window.__STOKE_LAST_UPDATE__ || null); document.dispatchEvent(new CustomEvent("stoke:matches-updated", {detail:{matches:fallback, updatedAt:window.__STOKE_LAST_UPDATE__ || null}})); }
+      const fallback = window.__STOKE_MATCHES__ || window.STOKE_MATCH_SUPPLEMENT || [];
+      if (fallback.length) { window.__STOKE_MATCHES__ = fallback; renderAll(fallback, window.__STOKE_LAST_UPDATE__ || null); document.dispatchEvent(new CustomEvent("stoke:matches-updated", {detail:{matches:fallback, updatedAt:window.__STOKE_LAST_UPDATE__ || null}})); }
     } finally {
       fetchInFlight = false;
       if (button) button.disabled = false;
