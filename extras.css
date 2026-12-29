@@ -48,3 +48,11 @@
 @media(max-width:620px){.player-cards-grid,.season-records-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.legends-grid{grid-template-columns:1fr 1fr}.calendar-day{min-height:39px;font-size:12px}.calendar-toolbar h3{width:100%;order:-1}.calendar-export{flex:1}.legend-card{min-height:200px;padding:17px 14px}.legend-card h3{font-size:17px}}
 @media(max-width:390px){.player-cards-grid,.season-records-grid,.legends-grid{grid-template-columns:1fr}.calendar-day{min-height:35px}}
 @media(prefers-reduced-motion:reduce){.player-stat-card{transition:none}}
+
+/* Extra navigation links: allow a second row before the mobile breakpoint. */
+@media(min-width:621px) and (max-width:1180px){
+  html{scroll-padding-top:132px}
+  header{height:auto;min-height:78px;gap:12px;padding-top:10px;padding-bottom:10px}
+  header nav{max-width:760px;flex-wrap:wrap;justify-content:flex-end;gap:7px 12px}
+  header nav a{font-size:9px}
+}
