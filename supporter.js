@@ -32,7 +32,12 @@
     }).filter(Boolean).filter(match => match.timestamp > now).sort((a,b) => a.timestamp-b.timestamp)[0] || null;
   }
 
+  let nextMatchTimer = null;
   function renderNextMatch() {
+    if (nextMatchTimer !== null) {
+      window.clearInterval(nextMatchTimer);
+      nextMatchTimer = null;
+    }
     const target = $("#next-match-card");
     if (!target) return;
     const match = findNextFixture();
@@ -59,11 +64,18 @@
     target.replaceChildren(details,clock);
     const update = () => {
       const diff = match.timestamp - Date.now();
-      if (diff <= 0) { $("#match-countdown").innerHTML = '<div style="grid-column:1/-1"><strong>AVSPARK!</strong><span>Matchen har startat – kontrollera livescore för aktuell ställning.</span></div>'; return; }
+      if (diff <= 0) {
+        const countdown = $("#match-countdown");
+        if (countdown) countdown.innerHTML = '<div style="grid-column:1/-1"><strong>AVSPARK!</strong><span>Matchen har startat – kontrollera livescore för aktuell ställning.</span></div>';
+        if (nextMatchTimer !== null) window.clearInterval(nextMatchTimer);
+        nextMatchTimer = null;
+        return;
+      }
       const values = {days:Math.floor(diff/86400000),hours:Math.floor(diff%86400000/3600000),minutes:Math.floor(diff%3600000/60000),seconds:Math.floor(diff%60000/1000)};
       Object.entries(values).forEach(([key,value]) => { const node=$("#count-"+key); if(node) node.textContent=String(value).padStart(2,"0"); });
     };
-    update(); window.setInterval(update,1000);
+    update();
+    if (match.timestamp > Date.now()) nextMatchTimer = window.setInterval(update,1000);
   }
 
   function setupTable() {
@@ -92,13 +104,16 @@
     }));
     const search=$("#table-search");
     if(search) search.addEventListener("input",() => {query=search.value.trim().toLocaleLowerCase("sv");apply();});
-    $$("thead th").forEach((header,index) => {
-      if(index===1) header.setAttribute("aria-label","Sortera efter klubb");
+    const headers = $("thead th", body.closest("table") || document);
+    headers.forEach((header,index) => {
+      header.setAttribute("aria-label", "Sortera efter " + (header.textContent.trim() || "kolumn " + (index + 1)));
+      header.setAttribute("aria-sort", "none");
       header.setAttribute("role","button"); header.setAttribute("tabindex","0");
       const sort=() => {
         const ascending=header.dataset.sort!=="asc";
-        $$("thead th").forEach(th=>delete th.dataset.sort);
+        headers.forEach(th=>{delete th.dataset.sort; th.setAttribute("aria-sort","none");});
         header.dataset.sort=ascending?"asc":"desc";
+        header.setAttribute("aria-sort", ascending ? "ascending" : "descending");
         const sorted=rows().sort((a,b)=>{
           const av=$$("td",a)[index]?.textContent.trim()||"";
           const bv=$$("td",b)[index]?.textContent.trim()||"";
