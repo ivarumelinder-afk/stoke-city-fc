@@ -4,6 +4,7 @@
   const STORAGE_KEY = "stoke-match-predictions-v1";
   const POLL_MS = 5 * 60 * 1000;
   const MONTHS = {jan:0,feb:1,mar:2,apr:3,maj:4,may:4,jun:5,jul:6,aug:7,sep:8,okt:9,oct:9,nov:10,dec:11};
+  let fetchInFlight = false;
 
   function isStokeTeam(name) {
     return typeof name === "string" && name.trim().toLowerCase().startsWith("stoke city");
@@ -247,7 +248,6 @@
     const closeButton = document.getElementById("matchcenter-close");
     if (!root || !view || !openButton || !closeButton) return;
     let pollTimer = null;
-    let fetchInFlight = false;
     let hasLoaded = false;
     let previousScrollY = 0;
     const isOpen = () => !view.hidden;
