@@ -26,6 +26,8 @@ jobs:
         run: node --check supporter.js
       - name: Kontrollera Matchcenter-JavaScript
         run: node --check matchcenter.js
+      - name: Kontrollera designanimationer
+        run: node --check design.js
       - name: Testa Matchcenter, tips och poäng
         run: node tests/test_matchcenter.js
       - name: Testa längd och vikt i spelarprofiler
