@@ -78,6 +78,48 @@
     if (match.timestamp > Date.now()) nextMatchTimer = window.setInterval(update,1000);
   }
 
+  function setupUpcomingFixtures() {
+    const root=$("#fixtures");
+    if(!root)return;
+    const cards=$(".fixture",root);
+    const monthMap={jan:0,feb:1,mar:2,apr:3,maj:4,may:4,jun:5,jul:6,aug:7,sep:8,okt:9,oct:9,nov:10,dec:11};
+    const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Stockholm",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+    const today=Object.fromEntries(parts.map(part=>[part.type,part.value]));
+    const todayKey=today.year+"-"+today.month+"-"+today.day;
+    const upcoming=cards.map(card=>{
+      const raw=$(".date",card)?.childNodes?.[0]?.textContent?.trim()||"";
+      const m=raw.match(/(\d{1,2})\s+([a-zåäö]+)\s+(\d{4})/i);
+      if(!m)return null;
+      const month=monthMap[m[2].toLowerCase()];
+      if(month===undefined)return null;
+      const key=m[3]+"-"+String(month+1).padStart(2,"0")+"-"+String(Number(m[1])).padStart(2,"0");
+      if(key<todayKey)return null;
+      const time=$(".date small",card)?.textContent?.match(/(\d{1,2}):(\d{2})/);
+      if(key===todayKey&&time){
+        const timestamp=swedishTimestamp(Number(m[3]),month,Number(m[1]),Number(time[1]),Number(time[2]));
+        if(timestamp<=Date.now())return null;
+      }
+      return {card,key};
+    }).filter(Boolean).sort((a,b)=>a.key.localeCompare(b.key));
+    cards.forEach(card=>{card.hidden=!upcoming.some(item=>item.card===card);});
+    if(!upcoming.length){
+      const note=document.createElement("p");note.className="fixtures-empty";note.textContent="Inga kommande matcher finns i det publicerade spelschemat.";
+      root.after(note);return;
+    }
+    const button=document.createElement("button");
+    button.type="button";button.className="fixtures-toggle";
+    const update=expanded=>{
+      upcoming.forEach((item,index)=>{item.card.hidden=!expanded&&index>=5;});
+      button.textContent=expanded?"Visa färre matcher":"Visa alla matcher ("+upcoming.length+")";
+      button.setAttribute("aria-expanded",String(expanded));
+    };
+    if(upcoming.length>5){
+      update(false);
+      button.addEventListener("click",()=>update(button.getAttribute("aria-expanded")!=="true"));
+      root.after(button);
+    }else upcoming.forEach(item=>{item.card.hidden=false;});
+  }
+
   function setupTable() {
     const body = $("#table");
     if (!body) return;
@@ -146,6 +188,17 @@
     "Frank Fielding":[185,75],"Maksym Talovierov":[187,73],"Million Manhoef":[179,71]
   };
 
+  const PLAYER_NATIONALITIES = {
+    "Viktor Johansson":"Sverige","Ben Johnson":"England","Aaron Cresswell":"England","Ben Pearson":"England",
+    "Luke Graham":"Skottland","Svante Ingelsson":"Sverige","Jack McGlynn":"USA","Ethan Galbraith":"Nordirland",
+    "Róbert Boženík":"Slovakien","Bae Jun-Ho":"Sydkorea","Lamine Cissé":"Frankrike","Justin Devenny":"Nordirland",
+    "Ato Ampah":"Ghana","George Hirst":"England","Ben Wilmot":"England","Eric Bocat":"Frankrike",
+    "Bosun Lawal":"Irland","Tomáš Rigo":"Slovakien","Sam Gallagher":"England","Luca Bombino":"USA",
+    "Junior Tchamadeu":"Kamerun","Ben Gibson":"England","Josh Griffiths":"England","Djibril Soumaré":"Senegal",
+    "Frank Fielding":"England","Maksym Talovierov":"Ukraina","Million Manhoef":"Nederländerna",
+    "Freddie Anderson":"England","Caleb Clothier":"England","Laurence Giani":"England","Tyler Martin":"England"
+  };
+
   function playerAge(dob) {
     if (!dob) return "";
     const [year, month, day] = dob.split("-").map(Number);
@@ -178,6 +231,15 @@
       return match ? (dataset.meta?.complete_goals ? {goals:0, ...match[1]} : match[1]) :
         (dataset.meta?.complete_goals ? {goals:0} : {});
     };
+    $(".player", squad).forEach(card=>{
+      const name=$("strong",card)?.textContent.trim()||"";
+      const facts=PLAYER_FACTS[name]||[];
+      const stats=findStats(name);
+      const info=document.createElement("small");
+      info.className="player-quickfacts";
+      info.textContent=(playerAge(facts[0])?playerAge(facts[0])+" år":"Ålder ej verifierad")+" · "+(PLAYER_NATIONALITIES[name]||"Nationalitet ej verifierad")+" · "+(stats.goals===undefined?"—":stats.goals)+" mål · "+(stats.assists===undefined?"—":stats.assists)+" assist";
+      card.querySelector("div")?.append(info);
+    });
     const openProfile = card => {
       const name = $("strong", card)?.textContent.trim() || "";
       const number = $(".number", card)?.textContent.trim() || "—";
@@ -205,6 +267,7 @@
       appendMetric("Position", position);
       appendMetric("Födelsedatum", facts[0] || "");
       appendMetric("Ålder", playerAge(facts[0]) ? playerAge(facts[0]) + " år" : "");
+      appendMetric("Nationalitet", PLAYER_NATIONALITIES[name] || "Ej verifierad");
       appendMetric("Födelseort", facts[1] || "");
       appendMetric("Längd", measurements[0], " cm");
       appendMetric("Vikt", measurements[1], " kg");
@@ -255,6 +318,6 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded",() => {renderNextMatch();setupTable();setupPlayerProfiles();});
+  document.addEventListener("DOMContentLoaded",() => {renderNextMatch();setupUpcomingFixtures();setupTable();setupPlayerProfiles();});
 })();
 // Alla interaktiva tillägg startas efter att dokumentet har laddats.

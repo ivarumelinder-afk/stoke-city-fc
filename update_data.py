@@ -407,8 +407,6 @@ def fetch_season_statistics():
 
 
 def build_season_stats(stats):
-    form_labels = {"W": "V", "D": "O", "L": "F"}
-    form_display = " ".join(form_labels[result] for result in stats["form"]) or "—"
     clean_sheets_display = (
         str(stats["clean_sheets"]) if stats.get("clean_sheets") is not None else "Ej verifierat"
     )
@@ -416,7 +414,6 @@ def build_season_stats(stats):
         (" & ".join(stats["goals_players"]), str(stats["goals"]) + " mål var", "Flest mål"),
         (" & ".join(stats["assists_players"]), str(stats["assists"]) + " assist var", "Flest assist"),
         (stats["clean_sheets_player"], clean_sheets_display + " nollor", "Flest nollor · Championship"),
-        (form_display, "Senaste fem ligamatcherna · äldst → nyast", "Lagets form"),
     ]
     return "".join(
         '<div class="stat"><strong>' + escape(value) + '</strong><small class="stat-detail">' +

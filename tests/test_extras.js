@@ -28,12 +28,13 @@ const entries=[
 ];
 const ics=extras.buildIcs(entries,new Date("2026-12-29T10:00:00Z"));
 assert.match(ics,/DTSTART;TZID=Europe\/Stockholm:20270102T150000/);
-assert.doesNotMatch(ics,/DTSTART;VALUE=DATE:20270201/,"matcher utan bekräftad tid ska inte exporteras som heldag");
+assert.match(ics,/DTSTART;VALUE=DATE:20270201/,"matcher utan bekräftad tid ska exporteras som heldag");
+assert.match(ics,/DTEND;VALUE=DATE:20270202/,"heldagshändelser ska ha slutdatum följande dag");
 assert.match(ics,/TRIGGER:-PT5M/);
 assert.match(ics,/ACTION:DISPLAY/);
 assert.match(ics,/SUMMARY:Stoke City – Port Vale/);
 assert.match(ics,/\r\nBEGIN:VEVENT\r\n/,"ICS ska använda riktiga CRLF-radbrytningar");
-assert.deepEqual(extras.calendarExportSummary([{time:"15:00"},{time:null},{time:"Tid ej bekräftad"},{time:"20:45"}]),{timed:[{time:"15:00"},{time:"20:45"}],unscheduled:2});
-assert.equal(extras.buildIcs([{dateKey:"2027-01-03",time:null,home:"Stoke City",away:"X"}]).includes("BEGIN:VEVENT"),false,"ingen tid ska inte ge någon heldagshändelse");
+assert.deepEqual(extras.calendarExportSummary([{time:"15:00"},{time:null},{time:"Tid ej bekräftad"},{time:"20:45"}]),{timed:[{time:"15:00"},{time:"20:45"}],allDay:[{time:null},{time:"Tid ej bekräftad"}],unscheduled:2});
+assert.match(extras.buildIcs([{dateKey:"2027-01-03",time:null,home:"Stoke City",away:"X"}]),/DTSTART;VALUE=DATE:20270103/,"match utan tid ska få heldagshändelse");
 assert.equal(extras.icsEscape("A,B;C\\D"),"A\\,B\\;C\\\\D");
 console.log("Extras: kalender, ICS-export, femminuterspåminnelse, spelarstatistik och säsongsrekord OK");
