@@ -259,7 +259,7 @@
       if (status) status.textContent = "Ansluten · inga livehändelser hittas påhittade; endast publicerad matchdata visas.";
     } catch (error) {
       if (status) status.textContent = "Kunde inte hämta ny matchdata just nu. Visar senast tillgängliga matchlista om sådan finns. " + (error && error.message ? error.message : "");
-      if (window.__STOKE_MATCHES__) renderAll(window.__STOKE_MATCHES__, window.__STOKE_LAST_UPDATE__);
+      const fallback = window.__STOKE_MATCHES__ || window.STOKE_MATCH_SUPPLEMENT || [];\n      if (fallback.length) { window.__STOKE_MATCHES__ = fallback; renderAll(fallback, window.__STOKE_LAST_UPDATE__ || null); document.dispatchEvent(new CustomEvent("stoke:matches-updated", {detail:{matches:fallback, updatedAt:window.__STOKE_LAST_UPDATE__ || null}})); }
     } finally {
       fetchInFlight = false;
       if (button) button.disabled = false;
@@ -335,7 +335,7 @@
     openButton.setAttribute("aria-expanded", "false");
   }
 
-  const api = {isStokeTeam, validScore, finalScore, halfTimeScore, predictionPoints, kickoffTimestamp, isUpcomingMatch, matchKey, canPredict, savePrediction, loadPredictions};
+  const api = {isStokeTeam, validScore, finalScore, halfTimeScore, predictionPoints, kickoffTimestamp, isUpcomingMatch, matchKey, canPredict, savePrediction, loadPredictions, mergeMatchData};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document !== "undefined") {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
