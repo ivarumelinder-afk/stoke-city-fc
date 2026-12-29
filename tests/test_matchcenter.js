@@ -38,3 +38,22 @@ assert.equal(mc.savePrediction(storage,match,1,1,kickoff).ok,false);
 assert.deepEqual(mc.loadPredictions(null), {});
 assert.equal(mc.savePrediction(null,match,1,0,kickoff-1).ok, false, "tips ska ge begripligt fel om lagring saknas");
 console.log("Matchcenter: alla tester godkända.");
+
+const sourceMatches = [
+  {date:"2026-09-19",team1:"Stoke City FC",team2:"Sheffield United FC",score:{ft:[2,1]}},
+  {date:"2027-01-23",team1:"Preston North End FC",team2:"Stoke City FC"}
+];
+const supplement = [
+  {date:"2026-12-26",team1:"Stoke City",team2:"Wrexham",score:{ft:[1,2]}},
+  {date:"2026-12-19",team1:"Burnley",team2:"Stoke City",score:{ft:[3,3]}},
+  {date:"2027-01-22",time:"20:00",team1:"Preston North End",team2:"Stoke City"}
+];
+const merged = mc.mergeMatchData(sourceMatches,supplement);
+assert.equal(merged.length,4,"nya resultat ska läggas till och flyttat datum ska inte duplicera matchen");
+assert.equal(merged.find(m=>m.team2==="Wrexham").score.ft.join("-"),"1-2");
+assert.equal(merged.find(m=>m.team1==="Burnley").score.ft.join("-"),"3-3");
+const moved = merged.find(m=>m.team1==="Preston North End FC");
+assert.equal(moved.date,"2027-01-22");
+assert.equal(moved.time,"20:00");
+assert.equal(merged.filter(m=>m.team1.includes("Preston")).length,1,"flyttad match ska inte visas dubbelt");
+console.log("Matchcenter: kompletterande resultat, flyttade datum och avsparkstider OK");
