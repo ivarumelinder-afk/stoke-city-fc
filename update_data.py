@@ -407,8 +407,6 @@ def fetch_season_statistics():
 
 
 def build_season_stats(stats):
-    form_labels = {"W": "V", "D": "O", "L": "F"}
-    form_display = " ".join(form_labels[result] for result in stats["form"]) or "—"
     clean_sheets_display = (
         str(stats["clean_sheets"]) if stats.get("clean_sheets") is not None else "Ej verifierat"
     )
