@@ -154,8 +154,9 @@ class SupplementalMatchDataTests(unittest.TestCase):
         ]
         merged = update_data.merge_match_results(matches, supplemental)
         self.assertEqual(len(merged), 2)
-        self.assertEqual(merged[0]["score"]["ft"], [1, 2])
-        self.assertEqual(merged[1]["score"]["ft"], [3, 3])
+        by_date = {match["date"]: match["score"]["ft"] for match in merged}
+        self.assertEqual(by_date["2026-12-26"], [1, 2])
+        self.assertEqual(by_date["2026-12-19"], [3, 3])
 
     def test_verified_fixture_times_and_moved_date(self):
         matches = [
