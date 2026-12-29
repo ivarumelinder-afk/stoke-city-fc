@@ -1,0 +1,18 @@
+"use strict";
+const assert = require("node:assert/strict");
+const {FORMATIONS, assignPlayer, validAssignments, availablePlayers} = require("../lineup.js");
+const players = [{id:"1:A"},{id:"2:B"},{id:"3:C"}];
+assert.deepEqual(Object.keys(FORMATIONS), ["433","4231","352","442"]);
+for (const formation of Object.values(FORMATIONS)) assert.equal(formation.flat().length, 11);
+let assignments = {};
+assignments = assignPlayer(assignments, 0, "1:A");
+assignments = assignPlayer(assignments, 1, "2:B");
+assert.deepEqual(assignments, {"0":"1:A","1":"2:B"});
+assignments = assignPlayer(assignments, 2, "1:A");
+assert.deepEqual(assignments, {"1":"2:B","2":"1:A"}, "En spelare ska inte kunna placeras på två positioner");
+assignments = assignPlayer(assignments, 1, null);
+assert.deepEqual(assignments, {"2":"1:A"}, "En position ska kunna tömmas");
+const cleaned = validAssignments({"0":"1:A","1":"1:A","3":"2:B","99":"3:C","4":"unknown"}, players, 11);
+assert.deepEqual(cleaned, {"0":"1:A","3":"2:B"});
+assert.deepEqual(availablePlayers(players, cleaned).map(p=>p.id), ["2:B","3:C"]);
+console.log("Lineup: formationer, tilldelning, dubbletter, rensning och tillgängliga spelare OK");
