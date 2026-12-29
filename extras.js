@@ -162,9 +162,17 @@
     document.getElementById("calendar-next")?.addEventListener("click",()=>{cursor=new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth()+1,1));selectedDate=null;render();});
     document.getElementById("calendar-export")?.addEventListener("click",()=>{
       if(!entries.length){const note=document.getElementById("calendar-note");if(note)note.textContent="Det finns inga matcher att exportera just nu.";return;}
-      const summary=calendarExportSummary(entries);\n      if(!summary.timed.length){const note=document.getElementById("calendar-note");if(note)note.textContent="Ingen match har en bekräftad avsparkstid ännu. Kalenderfilen skapas när tider publiceras; inga heldagshändelser eller gissade tider läggs till.";return;}\n      const blob=new Blob([buildIcs(summary.timed)],{type:"text/calendar;charset=utf-8"});
+      const summary=calendarExportSummary(entries);
+      if(!summary.timed.length){
+        const note=document.getElementById("calendar-note");
+        if(note)note.textContent="Ingen match har en bekräftad avsparkstid ännu. Kalenderfilen skapas när tider publiceras; inga heldagshändelser eller gissade tider läggs till.";
+        return;
+      }
+      const blob=new Blob([buildIcs(summary.timed)],{type:"text/calendar;charset=utf-8"});
       const url=URL.createObjectURL(blob),anchor=document.createElement("a");
-      anchor.href=url;anchor.download="stoke-city-matcher.ics";anchor.click();\n      const note=document.getElementById("calendar-note");if(note)note.textContent=summary.timed.length+" matcher exporterades med svensk avsparkstid och påminnelse 5 minuter före. "+(summary.unscheduled?summary.unscheduled+" matcher utan bekräftad avsparkstid utelämnades tills tiderna publiceras.":"Alla matcher hade bekräftad avsparkstid.");
+      anchor.href=url;anchor.download="stoke-city-matcher.ics";anchor.click();
+      const note=document.getElementById("calendar-note");
+      if(note)note.textContent=summary.timed.length+" matcher exporterades med svensk avsparkstid och påminnelse 5 minuter före. "+(summary.unscheduled?summary.unscheduled+" matcher utan bekräftad avsparkstid utelämnades tills tiderna publiceras.":"Alla matcher hade bekräftad avsparkstid.");
       window.setTimeout(()=>URL.revokeObjectURL(url),1000);
     });
     render();
