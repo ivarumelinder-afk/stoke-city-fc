@@ -79,5 +79,22 @@ jobs:
           assert 'href="#spelarform"' not in nav and 'href="#sasongsrekord"' not in nav, "Spelarkort och rekord ska nås via statistikdelen"
           menu_start = html.index('<button class="menu"')
           assert 'aria-expanded="false"' in html[menu_start:menu_start+220], "Mobilmenyn ska ha aria-expanded"
+          assert "Övergångsnyheter visas när automatisk uppdatering har aktiverats" not in html, "Tom övergångssektion ska tas bort"
+          assert "Heldagshändelser" in html, "Kalendern ska förklara heldagsexport"
+          assert 'class="nav-group"' in html and all(label in html for label in ("Matcher","Laget","Klubben")), "Menyn ska vara grupperad"
+          assert "Öppna Matchcenter för att hämta" not in html, "Säsongsrekord ska inte kräva Matchcenter"
+          welcome_start = html.index('id="stoke-welcome"')
+          welcome_end = html.index("</script>", welcome_start)
+          welcome = html[welcome_start:welcome_end]
+          assert "stoke-welcome-seen-v1" in welcome and "localStorage" in welcome, "Välkomstpopup ska bara visas första gången"
+          updater = Path("update_data.py").read_text(encoding="utf-8")
+          stats_builder = updater.split("def build_season_stats",1)[1].split("def build_player_stats_script",1)[0]
+          assert "form_display" not in stats_builder and '"Lagets form"' not in stats_builder, "Formraden ska bara visas en gång"
+          extras = Path("extras.js").read_text(encoding="utf-8")
+          assert "DTSTART;VALUE=DATE:" in extras and "allDay.forEach" in extras, "Kalenderexporten ska inkludera heldagshändelser"
+          assert "loadSeasonRecords();" in extras, "Säsongsrekord ska hämtas automatiskt vid sidladdning"
+          supporter = Path("supporter.js").read_text(encoding="utf-8")
+          assert "setupUpcomingFixtures();" in supporter and 'Visa alla matcher (' in supporter, "Spelschemat ska ha Visa alla för matcher efter de fem närmaste"
+          assert "PLAYER_NATIONALITIES" in supporter and "player-quickfacts" in supporter, "Truppen ska visa ålder, nationalitet, mål och assist"
           print("HTML-kopplingar, Matchcenter, startelva, tidsnotis, citatursprung, statistiknav och meny OK")
           PY
