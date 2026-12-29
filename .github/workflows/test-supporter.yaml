@@ -75,8 +75,8 @@ jobs:
           nav_start = html.index('<nav id="nav">')
           nav_end = html.index("</nav>", nav_start)
           nav = html[nav_start:nav_end]
-          assert '<details class="nav-more">' in nav and "nav-more-links" in nav, "Sekundära menyval ska ligga under Mer"
-          assert 'href="#spelarform"' not in nav and 'href="#sasongsrekord"' not in nav, "Spelarkort och rekord ska nås via statistikdelen"
+          assert nav.count('<details class="nav-group">') == 3 and all(label in nav for label in ('Matcher','Laget','Klubben')), "Huvudmenyn ska ha fyra tydliga grupper"
+          assert 'href="#spelarform"' in nav and 'href="#sasongsrekord"' in nav, "Spelarkort och rekord ska finnas under Laget"
           menu_start = html.index('<button class="menu"')
           assert 'aria-expanded="false"' in html[menu_start:menu_start+220], "Mobilmenyn ska ha aria-expanded"
           assert "Övergångsnyheter visas när automatisk uppdatering har aktiverats" not in html, "Tom övergångssektion ska tas bort"
