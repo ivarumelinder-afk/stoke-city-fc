@@ -269,8 +269,8 @@ def build_season_stats(stats):
         (form_display, "Senaste fem ligamatcherna · äldst → nyast", "Lagets form"),
     ]
     return "".join(
-        '<div class="stat"><strong>' + escape(value) + '<small>' + escape(detail) +
-        '</small></strong><span>' + escape(label) + '</span></div>'
+        '<div class="stat"><strong>' + escape(value) + '</strong><small class="stat-detail">' +
+        escape(detail) + '</small><span>' + escape(label) + '</span></div>'
         for value, detail, label in cards
     )
 
