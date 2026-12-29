@@ -219,3 +219,15 @@ button{font-family:inherit}
  *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
  .design-reveal{opacity:1!important;transform:none!important}
 }
+
+/* Tydlig separation mellan statistikens huvudvärde och förklarande rad */
+.stat{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:0}
+.stat strong{display:block;max-width:100%;font-size:clamp(25px,2.7vw,36px);line-height:1.12;letter-spacing:-.045em;overflow-wrap:anywhere}
+.stat .stat-detail{display:block;max-width:100%;margin-top:9px;color:#c1ccda;font-size:13px;font-weight:650;line-height:1.45;letter-spacing:0;overflow-wrap:anywhere}
+.stat>span{display:block;margin-top:auto;padding-top:18px;font-size:9px;line-height:1.4;letter-spacing:.17em;color:#aab8ca}
+@media(max-width:620px){
+ .stat{min-height:132px;padding:17px}
+ .stat strong{font-size:clamp(22px,6vw,29px);line-height:1.14}
+ .stat .stat-detail{font-size:12px;margin-top:8px}
+ .stat>span{padding-top:14px}
+}
