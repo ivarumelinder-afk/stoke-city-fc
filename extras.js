@@ -64,20 +64,28 @@
     return {played:completed.length,biggestWin,highestScoring,longestWinStreak};
   }
   const icsEscape=value=>String(value||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");
+  function calendarExportSummary(entries) {
+    const all=Array.isArray(entries)?entries:[];
+    const timed=all.filter(entry=>/^([01]\\d|2[0-3]):[0-5]\\d$/.test(String(entry.time||"")));
+    return {timed,unscheduled:all.length-timed.length};
+  }
   function buildIcs(entries,now=new Date()) {
-    const stamp=now.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
+    const stamp=now.toISOString().replace(/[-:]/g,"").replace(/\\.\\d{3}/,"");
+    const {timed}=calendarExportSummary(entries);
     const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Stoke City Sverige//Matchkalender//SV","CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VTIMEZONE","TZID:Europe/Stockholm","X-LIC-LOCATION:Europe/Stockholm","BEGIN:DAYLIGHT","TZOFFSETFROM:+0100","TZOFFSETTO:+0200","TZNAME:CEST","DTSTART:19700329T020000","RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU","END:DAYLIGHT","BEGIN:STANDARD","TZOFFSETFROM:+0200","TZOFFSETTO:+0100","TZNAME:CET","DTSTART:19701025T030000","RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU","END:STANDARD","END:VTIMEZONE"];
-    (entries||[]).forEach((entry,index)=>{
+    timed.forEach((entry,index)=>{
       const [year,month,day]=entry.dateKey.split("-").map(Number);
-      lines.push("BEGIN:VEVENT","UID:stoke-"+entry.dateKey+"-"+index+"@ivar.nu","DTSTAMP:"+stamp);
-      if(entry.time) lines.push("DTSTART;TZID=Europe/Stockholm:"+String(year).padStart(4,"0")+String(month).padStart(2,"0")+String(day).padStart(2,"0")+"T"+entry.time.replace(":","")+"00");
-      else lines.push("DTSTART;VALUE=DATE:"+String(year).padStart(4,"0")+String(month).padStart(2,"0")+String(day).padStart(2,"0"));
-      lines.push("SUMMARY:"+icsEscape(entry.home+" – "+entry.away),
-        "DESCRIPTION:"+icsEscape("Stoke City · "+(entry.venue||"Matchdag")+" · "+(entry.time?"Svensk tid":"Avsparkstid ej bekräftad")),
+      const localDate=String(year).padStart(4,"0")+String(month).padStart(2,"0")+String(day).padStart(2,"0");
+      const localTime=entry.time.replace(":","")+"00";
+      lines.push("BEGIN:VEVENT","UID:stoke-"+entry.dateKey+"-"+icsEscape(entry.home+"-"+entry.away).replace(/[^a-zA-Z0-9-]/g,"")+"@ivar.nu","DTSTAMP:"+stamp,
+        "DTSTART;TZID=Europe/Stockholm:"+localDate+"T"+localTime,
+        "SUMMARY:"+icsEscape(entry.home+" – "+entry.away),
+        "DESCRIPTION:"+icsEscape("Stoke City · "+(entry.venue||"Match")+" · Avsparkstid i svensk tid"),
+        "BEGIN:VALARM","TRIGGER:-PT5M","ACTION:DISPLAY","DESCRIPTION:"+icsEscape("Stoke City börjar om 5 minuter: "+entry.home+" – "+entry.away),"END:VALARM",
         "END:VEVENT");
     });
     lines.push("END:VCALENDAR");
-    return lines.join("\r\n")+"\r\n";
+    return lines.join("\\r\\n")+"\\r\\n";
   }
   function initPlayerCards() {
     const root=document.getElementById("player-cards"),squad=document.getElementById("squad");
@@ -154,9 +162,9 @@
     document.getElementById("calendar-next")?.addEventListener("click",()=>{cursor=new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth()+1,1));selectedDate=null;render();});
     document.getElementById("calendar-export")?.addEventListener("click",()=>{
       if(!entries.length){const note=document.getElementById("calendar-note");if(note)note.textContent="Det finns inga matcher att exportera just nu.";return;}
-      const blob=new Blob([buildIcs(entries)],{type:"text/calendar;charset=utf-8"});
+      const summary=calendarExportSummary(entries);\n      if(!summary.timed.length){const note=document.getElementById("calendar-note");if(note)note.textContent="Ingen match har en bekräftad avsparkstid ännu. Kalenderfilen skapas när tider publiceras; inga heldagshändelser eller gissade tider läggs till.";return;}\n      const blob=new Blob([buildIcs(summary.timed)],{type:"text/calendar;charset=utf-8"});
       const url=URL.createObjectURL(blob),anchor=document.createElement("a");
-      anchor.href=url;anchor.download="stoke-city-matcher.ics";anchor.click();
+      anchor.href=url;anchor.download="stoke-city-matcher.ics";anchor.click();\n      const note=document.getElementById("calendar-note");if(note)note.textContent=summary.timed.length+" matcher exporterades med svensk avsparkstid och påminnelse 5 minuter före. "+(summary.unscheduled?summary.unscheduled+" matcher utan bekräftad avsparkstid utelämnades tills tiderna publiceras.":"Alla matcher hade bekräftad avsparkstid.");
       window.setTimeout(()=>URL.revokeObjectURL(url),1000);
     });
     render();
@@ -185,7 +193,7 @@
     document.addEventListener("stoke:matches-updated",event=>renderSeasonRecords(event.detail?.matches||window.__STOKE_MATCHES__||[],event.detail?.updatedAt||window.__STOKE_LAST_UPDATE__||null));
     if(window.__STOKE_MATCHES__)renderSeasonRecords(window.__STOKE_MATCHES__,window.__STOKE_LAST_UPDATE__||null);
   }
-  const api={parseFixture,collectFixtures,buildPlayerCards,buildSeasonRecords,buildIcs,icsEscape};
+  const api={parseFixture,collectFixtures,buildPlayerCards,buildSeasonRecords,buildIcs,calendarExportSummary,icsEscape};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(typeof document!=="undefined"){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();}
 })();
