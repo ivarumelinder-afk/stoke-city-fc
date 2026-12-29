@@ -66,7 +66,7 @@
   const icsEscape=value=>String(value||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");
   function buildIcs(entries,now=new Date()) {
     const stamp=now.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
-    const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Stoke City Sverige//Matchkalender//SV","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
+    const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Stoke City Sverige//Matchkalender//SV","CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VTIMEZONE","TZID:Europe/Stockholm","X-LIC-LOCATION:Europe/Stockholm","BEGIN:DAYLIGHT","TZOFFSETFROM:+0100","TZOFFSETTO:+0200","TZNAME:CEST","DTSTART:19700329T020000","RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU","END:DAYLIGHT","BEGIN:STANDARD","TZOFFSETFROM:+0200","TZOFFSETTO:+0100","TZNAME:CET","DTSTART:19701025T030000","RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU","END:STANDARD","END:VTIMEZONE"];
     (entries||[]).forEach((entry,index)=>{
       const [year,month,day]=entry.dateKey.split("-").map(Number);
       lines.push("BEGIN:VEVENT","UID:stoke-"+entry.dateKey+"-"+index+"@ivar.nu","DTSTAMP:"+stamp);
