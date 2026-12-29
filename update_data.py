@@ -171,7 +171,7 @@ def parse_11v11_results(html):
     results = []
     row_pattern = re.compile(
         r"(?P<date>\d{1,2}\s+[A-Za-z]{3}\s+20\d{2})\s*\|?\s*"
-        r"(?P<home>[^|]{2,80}?)\\s+v\\s+(?P<away>[^|]{2,80}?)\\s*\\|?\\s*"
+        r"(?P<home>[^|]{2,80}?)\s+v\s+(?P<away>[^|]{2,80}?)\s*\|?\s*"
         r"(?P<home_goals>\d{1,2})\s*[-–]\s*(?P<away_goals>\d{1,2})\b",
         re.IGNORECASE,
     )
