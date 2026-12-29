@@ -114,7 +114,7 @@ class ResultTextParser(HTMLParser):
     def handle_starttag(self, tag, attrs):
         if tag.lower() in {"li", "tr", "p", "br", "h2", "h3"}:
             if self.current:
-                self.lines.append(" ".join("".join(self.current).split()))
+                self.lines.append(" ".join(" ".join(self.current).split()))
                 self.current = []
 
     def handle_data(self, data):
@@ -123,12 +123,12 @@ class ResultTextParser(HTMLParser):
 
     def handle_endtag(self, tag):
         if tag.lower() in {"li", "tr", "p", "h2", "h3"} and self.current:
-            self.lines.append(" ".join("".join(self.current).split()))
+            self.lines.append(" ".join(" ".join(self.current).split()))
             self.current = []
 
     def text_lines(self):
         if self.current:
-            self.lines.append(" ".join("".join(self.current).split()))
+            self.lines.append(" ".join(" ".join(self.current).split()))
             self.current = []
         return self.lines
 
@@ -170,9 +170,9 @@ def parse_11v11_results(html):
     parser.feed(html or "")
     results = []
     row_pattern = re.compile(
-        r"(?P<date>\\d{1,2}\\s+[A-Za-z]{3}\\s+20\\d{2})\\s*\\|?\\s*"
+        r"(?P<date>\d{1,2}\s+[A-Za-z]{3}\s+20\d{2})\s*\|?\s*"
         r"(?P<home>[^|]{2,80}?)\\s+v\\s+(?P<away>[^|]{2,80}?)\\s*\\|?\\s*"
-        r"(?P<home_goals>\\d{1,2})\\s*[-–]\\s*(?P<away_goals>\\d{1,2})\\b",
+        r"(?P<home_goals>\d{1,2})\s*[-–]\s*(?P<away_goals>\d{1,2})\b",
         re.IGNORECASE,
     )
     for line in parser.text_lines():
