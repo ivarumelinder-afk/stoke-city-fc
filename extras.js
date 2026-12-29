@@ -66,11 +66,11 @@
   const icsEscape=value=>String(value||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");
   function calendarExportSummary(entries) {
     const all=Array.isArray(entries)?entries:[];
-    const timed=all.filter(entry=>/^([01]\\d|2[0-3]):[0-5]\\d$/.test(String(entry.time||"")));
+    const timed=all.filter(entry=>/^([01]\d|2[0-3]):[0-5]\d$/.test(String(entry.time||"")));
     return {timed,unscheduled:all.length-timed.length};
   }
   function buildIcs(entries,now=new Date()) {
-    const stamp=now.toISOString().replace(/[-:]/g,"").replace(/\\.\\d{3}/,"");
+    const stamp=now.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
     const {timed}=calendarExportSummary(entries);
     const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Stoke City Sverige//Matchkalender//SV","CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VTIMEZONE","TZID:Europe/Stockholm","X-LIC-LOCATION:Europe/Stockholm","BEGIN:DAYLIGHT","TZOFFSETFROM:+0100","TZOFFSETTO:+0200","TZNAME:CEST","DTSTART:19700329T020000","RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU","END:DAYLIGHT","BEGIN:STANDARD","TZOFFSETFROM:+0200","TZOFFSETTO:+0100","TZNAME:CET","DTSTART:19701025T030000","RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU","END:STANDARD","END:VTIMEZONE"];
     timed.forEach((entry,index)=>{
@@ -85,9 +85,9 @@
         "END:VEVENT");
     });
     lines.push("END:VCALENDAR");
-    return lines.join("\\r\\n")+"\\r\\n";
+    return lines.join("\r\n")+"\r\n";
   }
-  function initPlayerCards() {
+    function initPlayerCards() {
     const root=document.getElementById("player-cards"),squad=document.getElementById("squad");
     if(!root||!squad)return;
     const players=Array.from(squad.querySelectorAll(".player")).map(card=>({name:card.querySelector("strong")?.textContent.trim()||"",number:card.querySelector(".number")?.textContent.trim()||"—",position:card.dataset.position||"Position saknas"})).filter(p=>p.name);
