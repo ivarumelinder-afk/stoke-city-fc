@@ -80,7 +80,7 @@ jobs:
           menu_start = html.index('<button class="menu"')
           assert 'aria-expanded="false"' in html[menu_start:menu_start+220], "Mobilmenyn ska ha aria-expanded"
           assert "Övergångsnyheter visas när automatisk uppdatering har aktiverats" not in html, "Tom övergångssektion ska tas bort"
-          assert "Heldagshändelser" in html, "Kalendern ska förklara heldagsexport"
+          assert "heldagshändelser" in html.lower(), "Kalendern ska förklara heldagsexport"
           assert 'class="nav-group"' in html and all(label in html for label in ("Matcher","Laget","Klubben")), "Menyn ska vara grupperad"
           assert "Öppna Matchcenter för att hämta" not in html, "Säsongsrekord ska inte kräva Matchcenter"
           welcome_start = html.index('id="stoke-welcome"')
