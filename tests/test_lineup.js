@@ -14,5 +14,5 @@ assignments = assignPlayer(assignments, 1, null);
 assert.deepEqual(assignments, {"2":"1:A"}, "En position ska kunna tömmas");
 const cleaned = validAssignments({"0":"1:A","1":"1:A","3":"2:B","99":"3:C","4":"unknown"}, players, 11);
 assert.deepEqual(cleaned, {"0":"1:A","3":"2:B"});
-assert.deepEqual(availablePlayers(players, cleaned).map(p=>p.id), ["2:B","3:C"]);
+assert.deepEqual(availablePlayers(players, cleaned).map(p=>p.id), ["3:C"]);
 console.log("Lineup: formationer, tilldelning, dubbletter, rensning och tillgängliga spelare OK");
