@@ -30,8 +30,12 @@ jobs:
         run: node --check design.js
       - name: Kontrollera startelva-JavaScript
         run: node --check lineup.js
+      - name: Kontrollera nya extrafunktioner
+        run: node --check extras.js
       - name: Testa startelva och formationer
         run: node tests/test_lineup.js
+      - name: Testa spelarkort, kalender och säsongsrekord
+        run: node tests/test_extras.js
       - name: Testa Matchcenter, tips och poäng
         run: node tests/test_matchcenter.js
       - name: Testa längd och vikt i spelarprofiler
@@ -44,7 +48,7 @@ jobs:
           from pathlib import Path
           import re
           html = Path("index.html").read_text(encoding="utf-8")
-          for asset in ("supporter.css", "supporter.js", "matchcenter.js", "lineup.css", "lineup.js"):
+          for asset in ("supporter.css", "supporter.js", "matchcenter.js", "lineup.css", "lineup.js", "extras.css", "extras.js"):
               assert asset in html, f"Saknad koppling: {asset}"
           for name in ("TABLE", "FIXTURES-LEFT", "FIXTURES-RIGHT", "RESULT", "FORM", "SEASON-STATS", "SEASON-STATS-SOURCE", "PLAYER-STATS"):
               assert f"<!-- AUTO:{name}:START -->" in html, f"Saknar startmarkör: {name}"
