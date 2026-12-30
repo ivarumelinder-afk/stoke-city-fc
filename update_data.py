@@ -18,8 +18,8 @@ GOALS_URL = "https://raw.githubusercontent.com/nightlydata-official/english-foot
 TABLE_STATS_URL = "https://raw.githubusercontent.com/nightlydata-official/english-football-analytics-open-data/main/data/table.csv"
 STATS_URL = "https://matchdaynightly.com/championship/stats"
 STOKE_ASSISTS = {
-    "Ben Wilmot": 0, "Luke Graham": 0, "Ben Johnson": 0,
-    "Ethan Galbraith": 5, "Jack McGlynn": 4, "Bosun Lawal": 0,
+    "Ben Wilmot": 0, "Luke Graham": 0, "Ben Johnson": 1,
+    "Ethan Galbraith": 6, "Jack McGlynn": 4, "Bosun Lawal": 0,
     "Justin Devenny": 0, "Djibril Soumaré": 1, "George Hirst": 1,
     "Luca Bombino": 2, "Eric Bocat": 2, "Bae Jun-Ho": 0,
     "Maksym Talovierov": 0, "Million Manhoef": 1, "Junior Tchamadeu": 1,
@@ -145,6 +145,109 @@ VERIFIED_FIXTURE_UPDATES = {
     ("stoke city", "portsmouth"): ("2027-01-30", "15:00"),
     ("birmingham city", "stoke city"): ("2027-02-06", "15:00"),
 }
+
+
+
+VERIFIED_STOKE_RESULT = {
+    "date": "2026-12-29",
+    "time": "19:45",
+    "team1": "Bristol City",
+    "team2": "Stoke City",
+    "score": {"ft": [0, 3]},
+}
+VERIFIED_STOKE_GOALS = (
+    ("Bae Jun-Ho", "2026-12-29"),
+    ("Bosun Lawal", "2026-12-29"),
+    ("Justin Devenny", "2026-12-29"),
+)
+VERIFIED_STOKE_GOAL_DETAILS = (
+    ("51′", "Bae Jun-ho"),
+    ("69′", "Bosun Lawal", "Ethan Galbraith"),
+    ("78′", "Justin Devenny", "Ben Johnson"),
+)
+VERIFIED_STANDINGS_SNAPSHOT = (
+    ("Middlesbrough",24,14,6,4,44,27,17,48),
+    ("Stoke City",24,14,3,7,36,27,9,45),
+    ("Wolverhampton Wanderers",24,12,8,4,40,26,14,44),
+    ("West Bromwich Albion",24,12,7,5,34,26,8,43),
+    ("Birmingham City",24,11,6,7,42,30,12,39),
+    ("West Ham United",24,10,8,6,48,29,19,38),
+    ("Swansea City",24,10,7,7,39,32,7,37),
+    ("Norwich City",24,10,6,8,46,34,12,36),
+    ("Sheffield United",24,9,9,6,36,28,8,36),
+    ("Southampton",24,11,6,7,41,32,9,35),
+    ("Wrexham",24,9,8,7,28,26,2,35),
+    ("Queens Park Rangers",24,8,10,6,34,29,5,34),
+    ("Bolton Wanderers",24,10,3,11,38,44,-6,33),
+    ("Blackburn Rovers",24,9,5,10,32,36,-4,32),
+    ("Cardiff City",24,8,7,9,44,45,-1,31),
+    ("Millwall",24,8,6,10,35,38,-3,30),
+    ("Portsmouth",24,8,6,10,29,32,-3,30),
+    ("Charlton Athletic",24,7,7,10,24,33,-9,28),
+    ("Watford",24,5,7,12,26,42,-16,22),
+    ("Lincoln City",24,5,7,12,22,38,-16,22),
+    ("Derby County",24,4,9,11,23,40,-17,21),
+    ("Burnley",24,3,11,10,32,45,-13,20),
+    ("Bristol City",24,5,5,14,21,45,-24,20),
+    ("Preston North End",24,4,7,13,29,39,-10,19),
+)
+
+
+def apply_verified_stoke_result(matches):
+    """Säkerställ att den verifierade 3–0-segern finns i alla matchflöden."""
+    updated = [dict(match) for match in matches]
+    target = next((match for match in updated
+                   if match.get("date") == VERIFIED_STOKE_RESULT["date"]
+                   and fixture_pair(match) == fixture_pair(VERIFIED_STOKE_RESULT)), None)
+    if target is None:
+        updated.append(dict(VERIFIED_STOKE_RESULT))
+    else:
+        target["score"] = dict(VERIFIED_STOKE_RESULT["score"])
+        target["time"] = VERIFIED_STOKE_RESULT["time"]
+    return sorted(updated, key=lambda match: (match.get("date", ""), match.get("time", "99:99")))
+
+
+def apply_verified_standings_snapshot(standings, today):
+    """Använd den verifierade tabellen efter omgång 24 om upstream-tabellen är föråldrad."""
+    if today > date(2026, 12, 31):
+        return standings
+    stoke = next((team for team in standings if team["name"].lower().startswith("stoke city")), None)
+    if stoke and stoke.get("played") == 24 and stoke.get("points") == 45 and stoke.get("gf") == 36:
+        return standings
+    return [
+        {"rank": rank, "name": name, "played": played, "win": wins, "draw": draws,
+         "lose": losses, "gf": gf, "ga": ga, "gd": gd, "points": points}
+        for rank, (name, played, wins, draws, losses, gf, ga, gd, points)
+        in enumerate(VERIFIED_STANDINGS_SNAPSHOT, start=1)
+    ]
+
+
+def apply_verified_match_player_stats(stats):
+    """Lägg till verifierade mål/assist från Bristol-matchen om CSV-källan är äldre."""
+    last = stats.get("goals_updated_through", "")
+    try:
+        last_date = datetime.strptime(last, "%d %b %Y").date()
+    except ValueError:
+        last_date = date.min
+    players = stats.setdefault("player_stats", {})
+    if last_date < date(2026, 12, 29):
+        for player, _match_date in VERIFIED_STOKE_GOALS:
+            current = players.setdefault(player, {})
+            current["goals"] = current.get("goals", 0) + 1
+        stats["goals_updated_through"] = "29 dec 2026"
+    for player, value in STOKE_ASSISTS.items():
+        players.setdefault(player, {})["assists"] = value
+    stats["assists_players"] = sorted(
+        name for name, value in STOKE_ASSISTS.items()
+        if value == max(STOKE_ASSISTS.values())
+    )
+    stats["assists"] = max(STOKE_ASSISTS.values())
+    top_goals = max((value.get("goals", 0) for value in players.values()), default=0)
+    stats["goals_players"] = sorted(
+        name for name, value in players.items() if value.get("goals") == top_goals
+    )
+    stats["goals"] = top_goals
+    return stats
 
 
 def fixture_pair(match):
@@ -429,7 +532,7 @@ def build_player_stats_script(stats):
         "meta": {
             "complete_goals": stats.get("complete_goals", False),
             "goals_updated_through": stats.get("goals_updated_through", "—"),
-            "assists_updated_through": "21 dec 2026",
+            "assists_updated_through": "29 dec 2026",
             "clean_sheets_updated_through": "21 dec 2026",
         },
     }
@@ -513,10 +616,13 @@ def build_latest_result(matches, today):
     date_text = str(d.day) + " " + MONTHS[d.month - 1] + " " + str(d.year)
     home = escape(clean_name(match["team1"]))
     away = escape(clean_name(match["team2"]))
+    details = ""
+    if match.get("date") == "2026-12-29" and fixture_pair(match) == fixture_pair(VERIFIED_STOKE_RESULT):
+        details = '<p class="result-note">Mål: 51′ Bae Jun-ho · 69′ Bosun Lawal (Ethan Galbraith) · 78′ Justin Devenny (Ben Johnson).</p>'
     return (
         '<div class="feature-kicker">Senaste resultat · ' + date_text + '</div>'
         + '<h3>' + home + ' ' + str(score[0]) + '–' + str(score[1]) + ' ' + away + '</h3>'
-        + '<p class="result-note">Slutresultat · källor: OpenFootball och 11v11.</p>'
+        + '<p class="result-note">Slutresultat · verifierat via matchkällor.</p>' + details
     )
 
 
@@ -605,7 +711,13 @@ def build_fixtures(matches, today):
 
 def main():
     today = datetime.now(ZoneInfo("Europe/London")).date()
-    standings = fetch_standings()
+    try:
+        standings = apply_verified_standings_snapshot(fetch_standings(), today)
+    except Exception as error:
+        if today > date(2026, 12, 31):
+            raise
+        print("VARNING: tabellkällan kunde inte hämtas; använder verifierad tabell efter omgång 24: " + str(error))
+        standings = apply_verified_standings_snapshot([], today)
     payload = fetch_fixtures()
     matches = payload.get("matches", [])
     if not matches:
@@ -618,6 +730,7 @@ def main():
         print(f"Hämtade {len(supplemental_results)} verifierade Stoke-resultat från 11v11.")
     except Exception as error:
         print("VARNING: 11v11-resultat kunde inte hämtas; använder OpenFootball-data: " + str(error))
+    matches = apply_verified_stoke_result(matches)
 
     table_html, stoke, team_count = build_table(standings)
     left_html, right_html, fixture_count = build_fixtures(matches, today)
@@ -625,7 +738,7 @@ def main():
     form_html = build_form(matches, today)
     season_stats = None
     try:
-        season_stats = fetch_season_statistics()
+        season_stats = apply_verified_match_player_stats(fetch_season_statistics())
         season_stats["form"] = build_form_codes(matches, today)
         print("Hämtade säsongsstatistik från öppna datakällor.")
     except Exception as error:

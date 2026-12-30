@@ -13,7 +13,7 @@ SPEC.loader.exec_module(update_data)
 class PlayerAssistsTests(unittest.TestCase):
     def test_published_stoke_assists_cover_the_playing_outfield_squad(self):
         self.assertEqual(len(update_data.STOKE_ASSISTS), 24)
-        self.assertEqual(update_data.STOKE_ASSISTS["Ethan Galbraith"], 5)
+        self.assertEqual(update_data.STOKE_ASSISTS["Ethan Galbraith"], 6)
         self.assertEqual(update_data.STOKE_ASSISTS["Jack McGlynn"], 4)
         self.assertEqual(update_data.STOKE_ASSISTS["Eric Bocat"], 2)
         self.assertEqual(update_data.STOKE_ASSISTS["Luca Bombino"], 2)
@@ -32,12 +32,12 @@ class PlayerAssistsTests(unittest.TestCase):
         stats = update_data.parse_season_statistics(goals_csv, table_csv)
         players = stats["player_stats"]
 
-        self.assertEqual(players["Ethan Galbraith"]["assists"], 5)
+        self.assertEqual(players["Ethan Galbraith"]["assists"], 6)
         self.assertEqual(players["Jack McGlynn"]["assists"], 4)
         self.assertEqual(players["Eric Bocat"]["assists"], 2)
         self.assertEqual(players["Ben Wilmot"]["assists"], 0)
         self.assertNotIn("assists", players.get("Ato Ampah", {}))
-        self.assertEqual(stats["assists"], 5)
+        self.assertEqual(stats["assists"], 6)
         self.assertEqual(stats["assists_players"], ["Ethan Galbraith"])
 
     def test_profile_payload_contains_all_verified_assists(self):
@@ -47,10 +47,10 @@ class PlayerAssistsTests(unittest.TestCase):
             "complete_goals": True,
             "goals_updated_through": "19 dec 2026",
         })
-        self.assertIn('"Ethan Galbraith":{"assists":5}', payload)
+        self.assertIn('"Ethan Galbraith":{"assists":6}', payload)
         self.assertIn('"Jack McGlynn":{"assists":4}', payload)
         self.assertIn('"Ben Wilmot":{"assists":0}', payload)
-        self.assertIn('"assists_updated_through":"21 dec 2026"', payload)
+        self.assertIn('"assists_updated_through":"29 dec 2026"', payload)
 
 
 if __name__ == "__main__":
