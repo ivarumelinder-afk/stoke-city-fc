@@ -83,10 +83,12 @@ class MatchDataTests(unittest.TestCase):
         self.assertEqual(stats["own_goals_for"], 2)
         self.assertNotIn("Opposition Player One", stats["player_stats"])
         self.assertEqual(stats["assists_players"], ["Ethan Galbraith"])
-        self.assertEqual(stats["assists"], 5)
+        self.assertEqual(stats["assists"], 6)
         self.assertEqual(stats["clean_sheets"], 8)
         self.assertEqual(stats["player_stats"]["George Hirst"]["goals"], 5)
         self.assertEqual(stats["player_stats"]["Jack McGlynn"]["assists"], 4)
+        self.assertEqual(stats["player_stats"]["Ethan Galbraith"]["assists"], 6)
+        self.assertEqual(stats["player_stats"]["Ben Johnson"]["assists"], 1)
         self.assertEqual(stats["player_stats"]["Viktor Johansson"]["clean_sheets"], 8)
         self.assertEqual(stats["goals_updated_through"], "19 dec 2026")
         script = update_data.build_player_stats_script(stats)
@@ -122,6 +124,37 @@ class MatchDataTests(unittest.TestCase):
         self.assertIn("Wrexham", left + right)
         self.assertIn("Hemma", left + right)
         self.assertIn("16:00 svensk tid", left + right)
+
+
+class VerifiedDecemberUpdateTests(unittest.TestCase):
+    def test_verified_bristol_result_is_added_and_overrides_missing_score(self):
+        matches = [{"date":"2026-12-29","team1":"Bristol City","team2":"Stoke City","time":"19:45"}]
+        updated = update_data.apply_verified_stoke_result(matches)
+        self.assertEqual(len(updated), 1)
+        self.assertEqual(updated[0]["score"]["ft"], [0, 3])
+        self.assertIn("Bae Jun-ho", update_data.build_latest_result(updated, date(2026, 12, 30)))
+        self.assertIn("Bosun Lawal", update_data.build_latest_result(updated, date(2026, 12, 30)))
+        self.assertIn("Justin Devenny", update_data.build_latest_result(updated, date(2026, 12, 30)))
+
+    def test_verified_standings_snapshot_updates_stoke_and_goal_difference(self):
+        stale = [{"rank":4,"name":"Stoke City","played":23,"win":13,"draw":3,"lose":7,"gf":33,"ga":27,"gd":6,"points":42}]
+        table = update_data.apply_verified_standings_snapshot(stale, date(2026, 12, 30))
+        stoke = next(team for team in table if team["name"] == "Stoke City")
+        self.assertEqual((stoke["rank"],stoke["played"],stoke["win"],stoke["draw"],stoke["lose"],stoke["gf"],stoke["ga"],stoke["gd"],stoke["points"]), (2,24,14,3,7,36,27,9,45))
+        later = update_data.apply_verified_standings_snapshot(stale, date(2027, 1, 1))
+        self.assertIs(later, stale)
+
+    def test_verified_match_player_stats_add_goals_and_assists_only_once_by_source_date(self):
+        stats = {"player_stats":{"Bae Jun-Ho":{"goals":0},"Bosun Lawal":{"goals":2},"Justin Devenny":{"goals":2}},
+                 "goals_updated_through":"19 dec 2026","assists_players":["Ethan Galbraith"],"assists":5}
+        updated = update_data.apply_verified_match_player_stats(stats)
+        self.assertEqual(updated["player_stats"]["Bae Jun-Ho"]["goals"],1)
+        self.assertEqual(updated["player_stats"]["Bosun Lawal"]["goals"],3)
+        self.assertEqual(updated["player_stats"]["Justin Devenny"]["goals"],3)
+        self.assertEqual(updated["assists"],6)
+        self.assertEqual(updated["goals_updated_through"],"29 dec 2026")
+        self.assertIs(update_data.apply_verified_match_player_stats(updated), updated)
+        self.assertEqual(updated["player_stats"]["Bosun Lawal"]["goals"],3)
 
 
 class SupplementalMatchDataTests(unittest.TestCase):
