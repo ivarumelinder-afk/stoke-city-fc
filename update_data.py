@@ -622,7 +622,7 @@ def build_latest_result(matches, today):
     return (
         '<div class="feature-kicker">Senaste resultat · ' + date_text + '</div>'
         + '<h3>' + home + ' ' + str(score[0]) + '–' + str(score[1]) + ' ' + away + '</h3>'
-        + '<p class="result-note">Slutresultat · verifierat 29 december 2026.</p>' + details
+        + '<p class="result-note">Slutresultat · verifierat via matchkällor.</p>' + details
     )
 
 
@@ -711,7 +711,13 @@ def build_fixtures(matches, today):
 
 def main():
     today = datetime.now(ZoneInfo("Europe/London")).date()
-    standings = apply_verified_standings_snapshot(fetch_standings(), today)
+    try:
+        standings = apply_verified_standings_snapshot(fetch_standings(), today)
+    except Exception as error:
+        if today > date(2026, 12, 31):
+            raise
+        print("VARNING: tabellkällan kunde inte hämtas; använder verifierad tabell efter omgång 24: " + str(error))
+        standings = apply_verified_standings_snapshot([], today)
     payload = fetch_fixtures()
     matches = payload.get("matches", [])
     if not matches:
