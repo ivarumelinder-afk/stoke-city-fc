@@ -69,6 +69,8 @@ const { firefox } = require("playwright");
       await closeButton.click();
       assert.equal(await dialog.evaluate(element => element.open), false,
         name + ": stängknappen ska stänga den riktiga dialogen.");
+      assert.equal(await card.isVisible(), true,
+        name + ": spelarkortet ska fortfarande vara synligt efter att profilen stängts.");
     }
 
     // Testa även tangentbordsöppning med riktig Firefox-händelsehantering.
