@@ -133,9 +133,6 @@ function assertState(condition, message) {
       "Minst en match med bekräftad framtida avspark ska kunna tippas.");
     assert.equal(await page.locator("header").isVisible(), false,
       "Sidhuvudet ska inte ligga ovanpå Matchcenters stängknapp.");
-    await page.locator("#matchcenter-close").click();
-    assert.equal(await page.locator("#matchcenter-view").evaluate(el => el.hidden), true,
-      "Matchcenter ska gå att stänga.");
 
     const tipForm = page.locator("#matchcenter-list .mc-tip-form").first();
     await tipForm.locator('[aria-label="Mål för hemmalaget"]').fill("2");
@@ -144,6 +141,9 @@ function assertState(condition, message) {
     await page.waitForFunction(() => document.querySelector("#matchcenter-list .mc-saved"));
     assert.match(await page.locator("#matchcenter-list .mc-saved").first().innerText(), /2–1/,
       "Ett giltigt gratistips ska sparas och visas.");
+    await page.locator("#matchcenter-close").click();
+    assert.equal(await page.locator("#matchcenter-view").evaluate(el => el.hidden), true,
+      "Matchcenter ska gå att stänga efter att tipset sparats.");
 
     // Kalenderexporten ska skapa en riktig .ics-fil.
     const downloadPromise = page.waitForEvent("download");
