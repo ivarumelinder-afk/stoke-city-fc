@@ -235,8 +235,8 @@ const menu=document.getElementById('menu');
 const nav=document.getElementById('nav');
 if(menu && nav) menu.addEventListener('click',()=>{const isOpen=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(isOpen));});
 document.querySelectorAll('nav a, nav button').forEach(item=>item.addEventListener('click',()=>{if(nav) nav.classList.remove('open');if(menu) menu.setAttribute('aria-expanded','false');document.querySelectorAll('nav .nav-group[open]').forEach(group=>group.removeAttribute('open'));}));
-document.querySelectorAll('.filter').forEach(button=>button.addEventListener('click',()=>{
-  document.querySelectorAll('.filter').forEach(b=>b.classList.remove('active'));
+document.querySelectorAll('.filter[data-filter]').forEach(button=>button.addEventListener('click',()=>{
+  document.querySelectorAll('.filter[data-filter]').forEach(b=>b.classList.remove('active'));
   button.classList.add('active');
   document.querySelectorAll('.player').forEach(player=>{
     player.hidden = button.dataset.filter !== 'Alla' && player.dataset.position !== button.dataset.filter;
