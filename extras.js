@@ -212,6 +212,12 @@
       const payload=await response.json();
       if(!Array.isArray(payload.matches))throw new Error("Matchkällan saknar matchlista");
       const matches=payload.matches.filter(match=>/^stoke city/i.test(String(match.team1||""))||/^stoke city/i.test(String(match.team2||"")));
+      const supplements=(window.STOKE_MATCH_SUPPLEMENT||[]).filter(match=>/^stoke city/i.test(String(match.team1||""))||/^stoke city/i.test(String(match.team2||"")));
+      supplements.forEach(supplement=>{
+        const existing=matches.find(match=>match.date===supplement.date&&String(match.team1||"").toLowerCase().replace(/ fc$/,"")===String(supplement.team1||"").toLowerCase().replace(/ fc$/,"")&&String(match.team2||"").toLowerCase().replace(/ fc$/,"")===String(supplement.team2||"").toLowerCase().replace(/ fc$/,""));
+        if(existing){if(supplement.score)existing.score=supplement.score;}
+        else matches.push(supplement);
+      });
       if(!matches.length)throw new Error("Inga Stoke-matcher hittades");
       renderSeasonRecords(matches,new Date());
     }catch(error){
