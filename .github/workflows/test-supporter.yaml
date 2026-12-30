@@ -28,6 +28,8 @@ jobs:
         run: npm install --no-save --no-package-lock jsdom@26.1.0 playwright@1.56.1
       - name: Installera Firefox för webbläsartest
         run: npx playwright install --with-deps firefox
+      - name: Testa Liquid Glass-design i 100 viewportkontroller
+        run: node tests/test_liquid_glass_browser.js
       - name: Testa spelarprofiler i Firefox
         run: node tests/test_player_profiles_browser.js
       - name: Stresstesta hela sidan 1 000 gånger i Firefox
