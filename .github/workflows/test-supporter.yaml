@@ -11,7 +11,7 @@ permissions:
   contents: read
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,8 +24,12 @@ jobs:
         run: python -m py_compile update_data.py
       - name: Kontrollera JavaScript-syntax
         run: node --check supporter.js
-      - name: Installera DOM-testverktyg
-        run: npm install --no-save --no-package-lock jsdom@26.1.0
+      - name: Installera DOM- och webbläsartester
+        run: npm install --no-save --no-package-lock jsdom@26.1.0 playwright@1.56.1
+      - name: Installera Firefox för webbläsartest
+        run: npx playwright install --with-deps firefox
+      - name: Testa spelarprofiler i Firefox
+        run: node tests/test_player_profiles_browser.js
       - name: Testa spelarprofiler i riktig DOM-struktur
         run: node tests/test_player_profiles_dom.js
       - name: Kontrollera Matchcenter-JavaScript
