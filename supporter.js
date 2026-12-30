@@ -346,6 +346,20 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded",() => {renderNextMatch();setupUpcomingFixtures();setupTable();setupPlayerProfiles();});
+  const initializeSafely = (label, callback) => {
+  try {
+    callback();
+  } catch (error) {
+    console.error("Stoke: kunde inte initiera " + label, error);
+  }
+};
+document.addEventListener("DOMContentLoaded", () => {
+  // Starta spelarprofilerna först och isolera varje del så ett fel i tabell,
+  // spelschema eller nedräkning inte kan slå ut spelarprofilerna.
+  initializeSafely("spelarprofiler", setupPlayerProfiles);
+  initializeSafely("nästa match", renderNextMatch);
+  initializeSafely("spelschema", setupUpcomingFixtures);
+  initializeSafely("tabell", setupTable);
+});
 })();
 // Alla interaktiva tillägg startas efter att dokumentet har laddats.
