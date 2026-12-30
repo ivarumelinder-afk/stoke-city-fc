@@ -146,7 +146,7 @@
     }));
     const search=$("#table-search");
     if(search) search.addEventListener("input",() => {query=search.value.trim().toLocaleLowerCase("sv");apply();});
-    const headers = $("thead th", body.closest("table") || document);
+    const headers = $$("thead th", body.closest("table") || document);
     headers.forEach((header,index) => {
       header.setAttribute("aria-label", "Sortera efter " + (header.textContent.trim() || "kolumn " + (index + 1)));
       header.setAttribute("aria-sort", "none");
