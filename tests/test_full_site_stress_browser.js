@@ -62,8 +62,12 @@ function assertState(condition, message) {
     );
     await page.addInitScript(() => {
       localStorage.setItem("stoke-welcome-seen-v1", "1");
-      localStorage.removeItem("stoke-match-predictions-v1");
-      localStorage.removeItem("stoke-dream-lineup-v1");
+      // Rensa bara på första sidladdningen, inte vid reload-persistenstesterna.
+      if (sessionStorage.getItem("stoke-full-site-test-initialized") !== "1") {
+        localStorage.removeItem("stoke-match-predictions-v1");
+        localStorage.removeItem("stoke-dream-lineup-v1");
+        sessionStorage.setItem("stoke-full-site-test-initialized", "1");
+      }
     });
     await page.goto("http://127.0.0.1:" + PORT + "/index.html", { waitUntil: "domcontentloaded" });
 
