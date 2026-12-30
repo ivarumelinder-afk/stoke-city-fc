@@ -1,0 +1,275 @@
+/* Stoke City FC — Liquid Glass visual layer
+   Presentation only: no data, navigation, or interaction logic is changed. */
+:root{
+  --glass-ink:#070d17;
+  --glass-surface:rgba(21,32,49,.62);
+  --glass-surface-strong:rgba(18,28,44,.82);
+  --glass-edge:rgba(221,235,255,.17);
+  --glass-edge-hot:rgba(255,113,143,.34);
+  --glass-glow:0 24px 70px rgba(0,0,0,.34);
+  --glass-blur:blur(24px) saturate(165%);
+  --glass-radius:22px;
+}
+html{scroll-padding-top:104px}
+body{
+  background:
+    radial-gradient(ellipse at 12% 9%,rgba(210,24,64,.18),transparent 30%),
+    radial-gradient(ellipse at 88% 26%,rgba(83,126,180,.17),transparent 34%),
+    radial-gradient(ellipse at 48% 100%,rgba(32,67,102,.2),transparent 40%),
+    linear-gradient(180deg,#0b1421 0%,#080e18 52%,#090f19 100%);
+  color:#f7f9fd;
+}
+body:before{
+  display:block;content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.22;
+  background:
+    radial-gradient(1px 1px at 14% 20%,#fff 45%,transparent 60%),
+    radial-gradient(1px 1px at 71% 64%,#fff 45%,transparent 60%),
+    radial-gradient(1px 1px at 88% 13%,#fff 45%,transparent 60%),
+    linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px);
+  background-size:190px 190px,230px 230px,170px 170px,52px 52px,52px 52px;
+  mask-image:linear-gradient(to bottom,black,transparent 85%);
+}
+.bar{height:3px;box-shadow:0 0 28px rgba(239,46,87,.52)}
+.site-ribbon,.winter-note{
+  position:relative;z-index:2;
+  background:linear-gradient(90deg,rgba(13,27,43,.78),rgba(25,49,71,.72),rgba(13,27,43,.78));
+  border-color:rgba(215,232,255,.13);
+  backdrop-filter:blur(18px) saturate(150%);
+}
+header{
+  z-index:30;
+  background:linear-gradient(110deg,rgba(8,15,26,.76),rgba(16,28,45,.72),rgba(8,15,26,.82));
+  border-bottom:1px solid rgba(224,237,255,.16);
+  box-shadow:0 14px 42px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.08);
+  backdrop-filter:blur(28px) saturate(180%);
+  -webkit-backdrop-filter:blur(28px) saturate(180%);
+}
+.brand{filter:drop-shadow(0 5px 16px rgba(0,0,0,.32))}
+.crest{
+  border-radius:10px 10px 14px 14px;
+  box-shadow:0 8px 26px rgba(213,25,62,.32),inset 0 1px rgba(255,255,255,.42),inset 0 -7px 15px rgba(70,0,14,.18);
+}
+nav .nav-group>summary,nav .nav-single,nav .nav-more>summary{
+  border-radius:999px;
+  transition:background .2s ease,color .2s ease,border-color .2s ease,transform .2s ease;
+}
+nav .nav-group>summary:hover,nav .nav-single:hover,nav .nav-more>summary:hover{
+  color:#fff;background:rgba(255,255,255,.075);
+}
+nav .nav-group[open]>summary,nav .nav-more[open]>summary{
+  padding-inline:12px;background:rgba(255,255,255,.08);color:#fff;
+}
+nav .nav-group-links,nav .nav-more-links{
+  border:1px solid rgba(225,237,255,.2);
+  border-radius:16px;
+  background:linear-gradient(145deg,rgba(28,43,64,.88),rgba(10,18,31,.91));
+  box-shadow:0 24px 65px rgba(0,0,0,.5),inset 0 1px rgba(255,255,255,.13);
+  backdrop-filter:blur(28px) saturate(170%);
+  -webkit-backdrop-filter:blur(28px) saturate(170%);
+}
+nav .nav-group-links a,nav .nav-group-links button,nav .nav-more-links a{
+  border-radius:10px;transition:background .18s ease,color .18s ease,transform .18s ease;
+}
+nav .nav-group-links a:hover,nav .nav-group-links button:hover,nav .nav-more-links a:hover{
+  transform:translateX(2px);background:rgba(255,255,255,.1);color:#fff;
+}
+.menu{
+  border:1px solid rgba(224,237,255,.24);border-radius:13px;
+  background:rgba(255,255,255,.07);box-shadow:inset 0 1px rgba(255,255,255,.1);
+  backdrop-filter:blur(16px);
+}
+.hero{isolation:isolate}
+.hero-content,.hero>div{
+  position:relative;z-index:1;
+  width:min(100%,790px);max-width:790px;
+  padding:clamp(23px,4vw,46px);
+  border:1px solid rgba(230,239,255,.2);
+  border-radius:30px;
+  background:
+    radial-gradient(ellipse at 4% 0%,rgba(255,255,255,.13),transparent 48%),
+    linear-gradient(135deg,rgba(23,36,55,.76),rgba(9,17,29,.53));
+  box-shadow:0 28px 80px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.18),inset 0 -1px rgba(255,255,255,.04);
+  backdrop-filter:blur(22px) saturate(145%);
+  -webkit-backdrop-filter:blur(22px) saturate(145%);
+  overflow:hidden;
+}
+.hero-content:before,.hero>div:before{
+  content:"";position:absolute;inset:1px;z-index:0;pointer-events:none;border-radius:29px;
+  background:linear-gradient(115deg,rgba(255,255,255,.10),transparent 24%,transparent 72%,rgba(255,255,255,.035));
+}
+.hero-content>* ,.hero>div>*{position:relative;z-index:1}
+.hero-watermark{opacity:.055}
+.hero-index{color:rgba(229,238,250,.68)}
+.hero-footnote{color:#c6d3e4}
+.eyebrow,.kicker{color:#ff879d}
+h1 span{
+  background:linear-gradient(105deg,#ff9aac 0%,#fa355c 46%,#ffc1cd 100%);
+  background-clip:text;-webkit-background-clip:text;
+}
+.btn{
+  position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.2);
+  border-radius:13px;
+  box-shadow:0 12px 30px rgba(213,25,62,.27),inset 0 1px rgba(255,255,255,.22);
+  transition:transform .22s ease,box-shadow .22s ease,filter .22s ease;
+}
+.btn:after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,rgba(255,255,255,.2),transparent 38%);
+  opacity:.75;
+}
+.btn:hover{transform:translateY(-3px);box-shadow:0 18px 38px rgba(213,25,62,.34),inset 0 1px rgba(255,255,255,.25)}
+.btn.alt{
+  border:1px solid rgba(228,239,255,.3);
+  background:rgba(220,233,255,.075);
+  box-shadow:inset 0 1px rgba(255,255,255,.12);
+  backdrop-filter:blur(16px) saturate(150%);
+  -webkit-backdrop-filter:blur(16px) saturate(150%);
+}
+main{position:relative;z-index:1}
+section+section{border-top-color:rgba(221,235,255,.075)}
+.head h2:after{box-shadow:0 0 18px rgba(255,91,124,.35)}
+.stat,.panel,.fixture,.feature-card,.next-match-card,.player,.mc-match,
+.mc-live-card,.calendar-panel,.calendar-day,.player-stat-card,.season-record-card,
+.legend-card,.lineup-pitch-wrap,.lineup-roster,.player-dialog,#stoke-welcome{
+  border:1px solid var(--glass-edge);
+  border-radius:var(--glass-radius);
+  background:
+    radial-gradient(ellipse at 0% 0%,rgba(255,255,255,.105),transparent 42%),
+    linear-gradient(145deg,rgba(31,46,67,.76),rgba(11,19,32,.82));
+  box-shadow:0 16px 42px rgba(0,0,0,.23),inset 0 1px rgba(255,255,255,.105),inset 0 -1px rgba(255,255,255,.035);
+  backdrop-filter:blur(20px) saturate(155%);
+  -webkit-backdrop-filter:blur(20px) saturate(155%);
+}
+.stat,.fixture,.feature-card,.player,.player-stat-card,.season-record-card,.legend-card{
+  transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,background .22s ease;
+}
+.stat:hover,.fixture:hover,.feature-card:hover,.player:hover,.player-stat-card:hover{
+  border-color:var(--glass-edge-hot);
+  box-shadow:0 22px 52px rgba(0,0,0,.31),inset 0 1px rgba(255,255,255,.15);
+}
+.stat{min-height:132px}
+.stat:before{opacity:1;background:linear-gradient(90deg,transparent,#ff8da2,transparent)}
+.stat:after{width:2px;background:linear-gradient(180deg,#ff8198,transparent)}
+.stat strong{color:#ff91a6;text-shadow:0 0 25px rgba(255,83,120,.2)}
+.stat span,.stat .stat-detail{color:#bdcada}
+.fixture{background-color:rgba(17,27,42,.62)}
+.fixture:hover{transform:translateY(-3px)}
+.date{color:#ff8da2}
+.next-match-card{
+  position:relative;overflow:hidden;
+  background:
+    radial-gradient(ellipse at 88% 5%,rgba(224,32,74,.24),transparent 38%),
+    radial-gradient(ellipse at 0% 0%,rgba(255,255,255,.12),transparent 48%),
+    linear-gradient(135deg,rgba(27,43,64,.9),rgba(9,17,29,.88));
+  border-color:rgba(255,130,157,.3);
+  box-shadow:0 28px 75px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.16);
+}
+.next-match-card:after{height:2px;box-shadow:0 0 20px rgba(255,86,121,.58)}
+.countdown div{
+  border:1px solid rgba(235,242,255,.18);
+  background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.035));
+  box-shadow:inset 0 1px rgba(255,255,255,.1),0 10px 24px rgba(0,0,0,.13);
+  backdrop-filter:blur(14px);
+}
+.feature-grid{gap:16px}
+.feature-card{background-color:rgba(15,24,38,.68)}
+.feature-kicker,.mc-live-kicker{color:#ff91a6}
+.table-scroll{
+  border:1px solid rgba(225,237,255,.18);border-radius:20px;
+  background:rgba(10,18,30,.66);
+  box-shadow:0 22px 58px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.08);
+  backdrop-filter:blur(20px) saturate(140%);
+}
+table{background:transparent}
+th{background:linear-gradient(110deg,rgba(157,14,43,.97),rgba(226,30,70,.94))}
+td{border-bottom-color:rgba(215,230,250,.085)}
+tr:nth-child(even){background:rgba(255,255,255,.018)}
+tr.stoke{background:rgba(213,25,62,.2);outline:1px solid rgba(255,115,146,.34)}
+.filter,.zone-filter,.table-tools input{
+  border:1px solid rgba(225,237,255,.18);border-radius:999px;
+  background:rgba(226,238,255,.055);color:#eaf0f8;
+  box-shadow:inset 0 1px rgba(255,255,255,.075);
+}
+.filter.active,.zone-filter.active{
+  background:linear-gradient(135deg,#ed3157,#a90e2d);border-color:rgba(255,255,255,.18);
+  box-shadow:0 8px 24px rgba(213,25,62,.28),inset 0 1px rgba(255,255,255,.2);
+}
+.player{background-color:rgba(15,24,38,.72)}
+.player strong{color:#f7f9fd}
+.number{color:#ff91a6}
+.about-img{
+  border:1px solid rgba(225,237,255,.22);border-radius:26px;
+  box-shadow:0 24px 60px rgba(0,0,0,.35),inset 0 1px rgba(255,255,255,.15);
+}
+.calendar-panel{background:
+  radial-gradient(ellipse at 0% 0%,rgba(255,255,255,.1),transparent 48%),
+  linear-gradient(145deg,rgba(25,40,60,.82),rgba(10,18,31,.86))}
+.calendar-day{
+  border-color:rgba(226,237,255,.14);
+  background:rgba(225,238,255,.055);box-shadow:inset 0 1px rgba(255,255,255,.06);
+  backdrop-filter:blur(12px);
+}
+.calendar-day.has-match{border-color:rgba(255,113,143,.55);background:rgba(213,25,62,.2)}
+.calendar-day.is-selected{outline-color:#ffb5c4}
+.calendar-events{border-color:rgba(225,237,255,.12)}
+.player-stat-card,.season-record-card,.legend-card{
+  background:
+    radial-gradient(ellipse at 0% 0%,rgba(255,255,255,.1),transparent 45%),
+    linear-gradient(145deg,rgba(26,42,62,.82),rgba(11,19,32,.86));
+}
+.player-stat-card:hover{transform:translateY(-4px)}
+.player-stat-number,.player-stat-rank,.season-record-label,.legend-era{color:#ff91a6}
+.mc-dialog-bar{
+  background:rgba(8,15,26,.68);border-bottom:1px solid rgba(225,237,255,.15);
+  backdrop-filter:blur(30px) saturate(175%);-webkit-backdrop-filter:blur(30px) saturate(175%);
+}
+.mc-live-card{background:
+  radial-gradient(ellipse at 90% 0%,rgba(229,29,67,.23),transparent 48%),
+  linear-gradient(135deg,rgba(34,36,54,.9),rgba(11,23,37,.9))}
+.mc-match{background:rgba(19,31,48,.72)}
+.mc-goals,.mc-refresh,.mc-close,.mc-save,.calendar-nav,.calendar-export,.lineup-action{
+  border-radius:12px;box-shadow:inset 0 1px rgba(255,255,255,.1);
+}
+.mc-goals{background:rgba(7,14,24,.75);border-color:rgba(225,237,255,.18)}
+.player-dialog,#stoke-welcome{
+  background:linear-gradient(145deg,rgba(29,45,66,.96),rgba(9,16,28,.97));
+  border-color:rgba(225,237,255,.24);box-shadow:0 32px 100px rgba(0,0,0,.62),inset 0 1px rgba(255,255,255,.14);
+}
+#stoke-welcome::backdrop{background:rgba(2,7,14,.72);backdrop-filter:blur(10px)}
+.lineup-pitch-wrap,.lineup-roster{background:linear-gradient(145deg,rgba(25,42,61,.84),rgba(9,18,30,.9))}
+.lineup-pitch{box-shadow:inset 0 1px rgba(255,255,255,.2),0 15px 32px rgba(0,0,0,.2)}
+button,input,select{font-family:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{
+  outline:3px solid #ffc0ce;outline-offset:3px;
+}
+@media(max-width:850px){
+  .hero-content,.hero>div{max-width:100%;border-radius:25px}
+  .stat{min-height:118px}
+  .calendar-panel{padding:18px}
+}
+@media(max-width:620px){
+  header{backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%)}
+  .hero{padding-inline:6%;min-height:540px}
+  .hero-content,.hero>div{padding:22px 19px;border-radius:22px}
+  .hero-content:before,.hero>div:before{border-radius:21px}
+  .hero h1{font-size:clamp(48px,13vw,74px)}
+  .hero .btn{width:100%;justify-content:center;margin:10px 0 0}
+  .stat{min-height:118px;padding:15px;border-radius:18px}
+  .fixture{border-radius:17px}
+  .next-match-card{border-radius:22px}
+  .player{border-radius:16px}
+  .player-stat-card,.season-record-card,.legend-card{border-radius:17px}
+  .about-img{border-radius:20px}
+  .table-scroll{border-radius:15px}
+  .nav-group-links,.nav-more-links{backdrop-filter:none}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+
+/* Do not create a stacking context around the fixed Matchcenter overlay.
+   The Matchcenter lives inside main and must stack above the top ribbon. */
+body{isolation:isolate}
+body:before{z-index:-1}
+main{position:relative;z-index:auto}
