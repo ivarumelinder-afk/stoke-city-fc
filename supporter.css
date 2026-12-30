@@ -219,3 +219,6 @@ header nav .nav-single{align-self:center}
  header nav .nav-group-links a,header nav .nav-group-links button{white-space:normal;padding:9px}
  header nav .nav-single{width:calc(50% - 8px);padding:9px 0}
 }
+
+/* The fullscreen Matchcenter must receive clicks instead of the sticky site header. */
+body.matchcenter-active > header{visibility:hidden;pointer-events:none}

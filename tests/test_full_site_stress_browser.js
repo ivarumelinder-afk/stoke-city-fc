@@ -131,6 +131,8 @@ function assertState(condition, message) {
     );
     assert.ok(await page.locator("#matchcenter-list .mc-tip-form").count(),
       "Minst en match med bekräftad framtida avspark ska kunna tippas.");
+    assert.equal(await page.locator("header").isVisible(), false,
+      "Sidhuvudet ska inte ligga ovanpå Matchcenters stängknapp.");
     await page.locator("#matchcenter-close").click();
     assert.equal(await page.locator("#matchcenter-view").evaluate(el => el.hidden), true,
       "Matchcenter ska gå att stänga.");
