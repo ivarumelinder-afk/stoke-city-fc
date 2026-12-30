@@ -30,6 +30,8 @@ jobs:
         run: npx playwright install --with-deps firefox
       - name: Testa spelarprofiler i Firefox
         run: node tests/test_player_profiles_browser.js
+      - name: Stresstesta hela sidan 1 000 gånger i Firefox
+        run: node tests/test_full_site_stress_browser.js
       - name: Testa spelarprofiler i riktig DOM-struktur
         run: node tests/test_player_profiles_dom.js
       - name: Kontrollera Matchcenter-JavaScript
