@@ -53,7 +53,7 @@ function assertState(condition, message) {
       }
     });
 
-    await page.route(/raw\\.githubusercontent\\.com\\/openfootball\\/football\\.json\\/master\\/2026-27\\/en\\.2\\.json/, route =>
+    await page.route("**/2026-27/en.2.json*", route =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -115,6 +115,7 @@ function assertState(condition, message) {
       "Visa färre ska återställa den kompakta matchlistan.");
 
     // Matchcenter och gratistips.
+    await page.locator("#nav .nav-group summary").first().click();
     await page.locator("#matchcenter-open").click();
     await page.waitForFunction(() =>
       document.querySelector("#matchcenter-list .mc-match") &&
@@ -186,6 +187,7 @@ function assertState(condition, message) {
       const lineupCount = document.getElementById("lineup-count");
       const lineupClear = document.getElementById("lineup-clear");
       const matchcenterOpen = document.getElementById("matchcenter-open");
+      const matchcenterGroup = matchcenterOpen.closest("details");
       const matchcenterClose = document.getElementById("matchcenter-close");
       const matchcenterView = document.getElementById("matchcenter-view");
       const menu = document.getElementById("menu");
@@ -309,6 +311,7 @@ function assertState(condition, message) {
         checked += 7;
 
         // Matchcenter: upprepade öppningar/stängningar och korrekt fokusstatus.
+        if (matchcenterGroup && !matchcenterGroup.open) matchcenterGroup.querySelector("summary").click();
         matchcenterOpen.click();
         fail(!matchcenterView.hidden, "Matchcenter öppnades inte.");
         fail(matchcenterOpen.getAttribute("aria-expanded") === "true",
@@ -375,6 +378,7 @@ function assertState(condition, message) {
       "Spelarens position ska återställas efter omladdning.");
 
     // Kontrollera att gratis-tipset finns kvar efter omladdning.
+    await page.locator("#nav .nav-group summary").first().click();
     await page.locator("#matchcenter-open").click();
     await page.waitForFunction(() => document.querySelector("#matchcenter-list .mc-saved"));
     assert.match(await page.locator("#matchcenter-list .mc-saved").first().innerText(), /2–1/,
