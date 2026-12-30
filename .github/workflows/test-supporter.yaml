@@ -24,6 +24,10 @@ jobs:
         run: python -m py_compile update_data.py
       - name: Kontrollera JavaScript-syntax
         run: node --check supporter.js
+      - name: Installera DOM-testverktyg
+        run: npm install --no-save --no-package-lock jsdom@26.1.0
+      - name: Testa spelarprofiler i riktig DOM-struktur
+        run: node tests/test_player_profiles_dom.js
       - name: Kontrollera Matchcenter-JavaScript
         run: node --check matchcenter.js
       - name: Kontrollera designanimationer
@@ -94,7 +98,7 @@ jobs:
           assert "DTSTART;VALUE=DATE:" in extras and "allDay.forEach" in extras, "Kalenderexporten ska inkludera heldagshändelser"
           assert "loadSeasonRecords();" in extras, "Säsongsrekord ska hämtas automatiskt vid sidladdning"
           supporter = Path("supporter.js").read_text(encoding="utf-8")
-          assert "setupUpcomingFixtures();" in supporter and 'Visa alla matcher (' in supporter, "Spelschemat ska ha Visa alla för matcher efter de fem närmaste"
+          assert 'initializeSafely("spelschema", setupUpcomingFixtures);' in supporter and 'Visa alla matcher (' in supporter, "Spelschemat ska initieras säkert och ha Visa alla för matcher efter de fem närmaste"
           assert "PLAYER_NATIONALITIES" in supporter and "player-quickfacts" in supporter, "Truppen ska visa ålder, nationalitet, mål och assist"
           print("HTML-kopplingar, Matchcenter, startelva, tidsnotis, citatursprung, statistiknav och meny OK")
           PY
