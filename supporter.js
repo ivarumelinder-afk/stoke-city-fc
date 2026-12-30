@@ -81,7 +81,7 @@
   function setupUpcomingFixtures() {
     const root=$("#fixtures");
     if(!root)return;
-    const cards=$(".fixture",root);
+    const cards=$$(".fixture",root);
     const monthMap={jan:0,feb:1,mar:2,apr:3,maj:4,may:4,jun:5,jul:6,aug:7,sep:8,okt:9,oct:9,nov:10,dec:11};
     const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Stockholm",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
     const today=Object.fromEntries(parts.map(part=>[part.type,part.value]));
