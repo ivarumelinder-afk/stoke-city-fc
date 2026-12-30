@@ -37,7 +37,7 @@ class PlayerAssistsTests(unittest.TestCase):
         self.assertEqual(players["Eric Bocat"]["assists"], 2)
         self.assertEqual(players["Ben Wilmot"]["assists"], 0)
         self.assertNotIn("assists", players.get("Ato Ampah", {}))
-        self.assertEqual(stats["assists"], 5)
+        self.assertEqual(stats["assists"], 6)
         self.assertEqual(stats["assists_players"], ["Ethan Galbraith"])
 
     def test_profile_payload_contains_all_verified_assists(self):
@@ -50,7 +50,7 @@ class PlayerAssistsTests(unittest.TestCase):
         self.assertIn('"Ethan Galbraith":{"assists":6}', payload)
         self.assertIn('"Jack McGlynn":{"assists":4}', payload)
         self.assertIn('"Ben Wilmot":{"assists":0}', payload)
-        self.assertIn('"assists_updated_through":"21 dec 2026"', payload)
+        self.assertIn('"assists_updated_through":"29 dec 2026"', payload)
 
 
 if __name__ == "__main__":
