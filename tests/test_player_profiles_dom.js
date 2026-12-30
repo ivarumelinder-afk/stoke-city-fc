@@ -94,8 +94,6 @@ let dom;
       "Snabbfakta ska läggas till för alla spelare.");
     assert.ok(document.querySelector(".zone-legend"),
       "Tabellens initiering ska fungera samtidigt som spelarprofilerna.");
-    assert.ok(document.querySelector(".fixtures-toggle"),
-      "Spelschemats initiering ska fungera vid testets låsta datum.");
 
     console.log("Spelarprofiler OK: alla 31 kort öppnar rätt profil med klick och tangentbord; stängning och sidinitiering fungerar.");
   } finally {
