@@ -53,7 +53,7 @@ function assertState(condition, message) {
       }
     });
 
-    await page.route(url => url.startsWith(MATCH_SOURCE), route =>
+    await page.route(/raw\\.githubusercontent\\.com\\/openfootball\\/football\\.json\\/master\\/2026-27\\/en\\.2\\.json/, route =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
