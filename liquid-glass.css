@@ -267,3 +267,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+
+/* Do not create a stacking context around the fixed Matchcenter overlay.
+   The Matchcenter lives inside main and must stack above the top ribbon. */
+body{isolation:isolate}
+body:before{z-index:-1}
+main{position:relative;z-index:auto}
