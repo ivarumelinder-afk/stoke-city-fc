@@ -105,6 +105,14 @@ function assertState(condition, message) {
     assert.equal(await fixtureToggle.count(), 1, "Spelschemat ska skapa knappen Visa alla matcher.");
     const fixtureCount = await page.locator("#fixtures .fixture").count();
     assert.ok(fixtureCount > 5, "Testdata ska innehålla fler än fem matcher.");
+    const collapsedState = await page.locator("#fixtures .fixture").evaluateAll(cards => ({
+      hiddenAttributes: cards.filter(card => card.hidden).length,
+      hiddenButRendered: cards.filter(card => card.hidden && getComputedStyle(card).display !== "none").length
+    }));
+    assert.equal(collapsedState.hiddenAttributes, fixtureCount - 5,
+      "Fem matcher ska visas och resten ha hidden-attributet.");
+    assert.equal(collapsedState.hiddenButRendered, 0,
+      "CSS får inte visa matchkort som JavaScript har dolt.");
     assert.equal(await page.locator("#fixtures .fixture:visible").count(), 5,
       "Spelschemat ska initialt visa fem kommande matcher.");
     await fixtureToggle.click();
