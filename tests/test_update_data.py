@@ -41,7 +41,7 @@ class MatchDataTests(unittest.TestCase):
     def test_latest_result_uses_latest_finished_stoke_match(self):
         result = update_data.build_latest_result(self.matches, self.today)
         self.assertIn("Stoke City 0–2 Derby County", result)
-        self.assertIn("OpenFootball", result)
+        self.assertIn("Slutresultat", result)
 
     def test_form_codes_for_stats_card_are_chronological(self):
         self.assertEqual(update_data.build_form_codes(self.matches, self.today), "WDL")
