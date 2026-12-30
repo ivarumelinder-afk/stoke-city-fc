@@ -208,9 +208,20 @@
     return String(age);
   }
   function setupPlayerProfiles() {
-    const squad = $("#squad"), dialog = $("#player-dialog");
-    const title = $("#player-dialog-title"), body = $("#player-dialog-body");
-    if (!squad || !dialog || !title || !body) return;
+    const squad = $("#squad");
+    const dialog = $("#player-dialog");
+    const title = $("#player-dialog-title");
+    const body = $("#player-dialog-body");
+    if (!squad || !dialog || !title || !body) {
+      console.error("Stoke: spelarprofiler saknar nödvändiga HTML-element.");
+      return;
+    }
+
+    const cards = $$(".player", squad);
+    if (!cards.length) {
+      console.error("Stoke: inga spelarkort hittades i #squad.");
+      return;
+    }
 
     const normalize = value => String(value || "").normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ")
@@ -231,15 +242,7 @@
       return match ? (dataset.meta?.complete_goals ? {goals:0, ...match[1]} : match[1]) :
         (dataset.meta?.complete_goals ? {goals:0} : {});
     };
-    $(".player", squad).forEach(card=>{
-      const name=$("strong",card)?.textContent.trim()||"";
-      const facts=PLAYER_FACTS[name]||[];
-      const stats=findStats(name);
-      const info=document.createElement("small");
-      info.className="player-quickfacts";
-      info.textContent=(playerAge(facts[0])?playerAge(facts[0])+" år":"Ålder ej verifierad")+" · "+(PLAYER_NATIONALITIES[name]||"Nationalitet ej verifierad")+" · "+(stats.goals===undefined?"—":stats.goals)+" mål · "+(stats.assists===undefined?"—":stats.assists)+" assist";
-      card.querySelector("div")?.append(info);
-    });
+
     const openProfile = card => {
       const name = $("strong", card)?.textContent.trim() || "";
       const number = $(".number", card)?.textContent.trim() || "—";
@@ -274,6 +277,7 @@
       appendMetric("Mål i ligan", stats.goals);
       appendMetric("Assist i ligan", stats.assists);
       appendMetric("Hållna nollor", stats.clean_sheets);
+
       const note = document.createElement("p");
       note.className = "profile-note";
       const statsMeta = window.STOKE_PLAYER_STATS?.meta || {};
@@ -281,40 +285,64 @@
         ". Assist och hållna nollor: t.o.m. " + (statsMeta.assists_updated_through || "—") +
         ". Ej verifierade värden räknas inte som noll.";
       body.append(note);
-      const source = document.createElement("a");
-      source.href = "https://www.stokecityfc.com/teams/";
-      source.target = "_blank";
-      source.rel = "noopener noreferrer";
-      source.textContent = "Officiell spelartrupp hos Stoke City";
-      body.append(source);
-      const register = document.createElement("a");
-      register.href = "https://www.footballsquads.co.uk/eng/2026-2027/flcham/stoke.htm";
-      register.target = "_blank";
-      register.rel = "noopener noreferrer";
-      register.textContent = "Längd, vikt och truppuppgifter · FootballSquads";
-      const statsSource = document.createElement("a");
-      statsSource.href = "https://matchdaynightly.com/championship/stats";
-      statsSource.target = "_blank";
-      statsSource.rel = "noopener noreferrer";
-      statsSource.textContent = "Mål, assist och nollor · Matchday Nightly";
-      body.append(statsSource);
-      body.append(register);
-      dialog.showModal();
-    };
-    squad.addEventListener("click", event => {
-      const card = event.target.closest(".player");
-      if (card) openProfile(card);
-    });
-    squad.addEventListener("keydown", event => {
-      const card = event.target.closest(".player");
-      if (card && (event.key === "Enter" || event.key === " ")) {
-        event.preventDefault();
-        openProfile(card);
+
+      const addSource = (href, label) => {
+        const link = document.createElement("a");
+        link.href = href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = label;
+        body.append(link);
+      };
+      addSource("https://www.stokecityfc.com/teams/", "Officiell spelartrupp hos Stoke City");
+      addSource("https://matchdaynightly.com/championship/stats", "Mål, assist och nollor · Matchday Nightly");
+      addSource("https://www.footballsquads.co.uk/eng/2026-2027/flcham/stoke.htm", "Längd, vikt och truppuppgifter · FootballSquads");
+
+      if (dialog.open) {
+        if (typeof dialog.close === "function") dialog.close();
+        else dialog.removeAttribute("open");
       }
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+    };
+
+    // Koppla varje kort direkt. Det gör funktionen oberoende av andra sektioners
+    // eventdelegation och säkerställer att hela kortet går att klicka på.
+    cards.forEach(card => {
+      card.setAttribute("role", "button");
+      if (!card.hasAttribute("tabindex")) card.setAttribute("tabindex", "0");
+      card.addEventListener("click", () => openProfile(card));
+      card.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openProfile(card);
+        }
+      });
     });
-    $("#player-dialog-close")?.addEventListener("click", () => dialog.close());
+
+    // Fakta läggs till efter att klickhanterarna kopplats in, så en visningsdetalj
+    // aldrig kan hindra spelarprofilerna från att bli interaktiva.
+    cards.forEach(card => {
+      const name = $("strong", card)?.textContent.trim() || "";
+      const facts = PLAYER_FACTS[name] || [];
+      const stats = findStats(name);
+      const info = document.createElement("small");
+      info.className = "player-quickfacts";
+      info.textContent = (playerAge(facts[0]) ? playerAge(facts[0]) + " år" : "Ålder ej verifierad") +
+        " · " + (PLAYER_NATIONALITIES[name] || "Nationalitet ej verifierad") +
+        " · " + (stats.goals === undefined ? "—" : stats.goals) + " mål · " +
+        (stats.assists === undefined ? "—" : stats.assists) + " assist";
+      card.querySelector("div")?.append(info);
+    });
+
+    const closeButton = $("#player-dialog-close");
+    const closeDialog = () => {
+      if (typeof dialog.close === "function" && dialog.open) dialog.close();
+      else dialog.removeAttribute("open");
+    };
+    closeButton?.addEventListener("click", closeDialog);
     dialog.addEventListener("click", event => {
-      if (event.target === dialog) dialog.close();
+      if (event.target === dialog) closeDialog();
     });
   }
 
