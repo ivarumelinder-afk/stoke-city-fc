@@ -134,7 +134,42 @@ class MatchDataTests(unittest.TestCase):
             {"date":"2026-12-29","team1":"Bristol City","team2":"Stoke City","score":{"ft":[0,3]}},
         ]
         form = update_data.build_form(results, date(2027,1,1))
-        self.assertEqual("".join(re.findall(r\">([VOF])</span>", form)), "FVOFV")
+        self.assertEqual("".join(re.findall(r">([VOF])</span>", form)), "FVOFV")
+
+
+    def test_all_22_upcoming_fixtures_are_rendered(self):
+        dates = [
+            "2027-01-01","2027-01-16","2027-01-22","2027-01-26","2027-01-30",
+            "2027-02-06","2027-02-13","2027-02-16","2027-02-20","2027-02-27",
+            "2027-03-03","2027-03-06","2027-03-13","2027-03-16","2027-03-20",
+            "2027-04-03","2027-04-06","2027-04-10","2027-04-17","2027-04-20",
+            "2027-04-24","2027-05-01",
+        ]
+        matches = []
+        for i, day in enumerate(dates):
+            if day == "2027-01-01":
+                home, away = "West Bromwich Albion", "Stoke City"
+            elif day == "2027-04-24":
+                home, away = "Stoke City", "Lincoln City"
+            elif day == "2027-05-01":
+                home, away = "Millwall", "Stoke City"
+            else:
+                home, away = "Stoke City", f"Opponent {i}"
+            matches.append({"date":day,"time":"15:00","team1":home,"team2":away})
+        left, right, count = update_data.build_fixtures(matches, date(2027,1,1))
+        rendered = left + right
+        self.assertEqual(count, 22)
+        self.assertEqual(rendered.count('class="fixture"'), 22)
+        self.assertIn("Lincoln City", rendered)
+        self.assertIn("Millwall", rendered)
+
+    def test_southampton_row_has_deduction_footnote_marker(self):
+        rows = [
+            {"rank":2,"name":"Stoke City","played":24,"win":14,"draw":3,"lose":7,"gf":36,"ga":27,"gd":9,"points":45},
+            {"rank":10,"name":"Southampton","played":24,"win":11,"draw":6,"lose":7,"gf":41,"ga":32,"gd":9,"points":35},
+        ]
+        table, _stoke, _count = update_data.build_table(rows)
+        self.assertIn("Southampton<sup>*</sup>", table)
 
 
 class VerifiedDecemberUpdateTests(unittest.TestCase):
