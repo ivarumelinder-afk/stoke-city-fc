@@ -1,4 +1,5 @@
 import unittest
+import re
 import urllib.error
 from unittest import mock
 from datetime import date
@@ -125,6 +126,52 @@ class MatchDataTests(unittest.TestCase):
         self.assertIn("Hemma", left + right)
         self.assertIn("16:00 svensk tid", left + right)
 
+    def test_form_uses_latest_five_league_results_in_chronological_order(self):
+        results = [
+            {"date":"2026-12-09","team1":"Lincoln City","team2":"Stoke City","score":{"ft":[2,0]}},
+            {"date":"2026-12-12","team1":"Stoke City","team2":"West Bromwich Albion","score":{"ft":[1,0]}},
+            {"date":"2026-12-19","team1":"Burnley","team2":"Stoke City","score":{"ft":[3,3]}},
+            {"date":"2026-12-26","team1":"Stoke City","team2":"Wrexham","score":{"ft":[1,2]}},
+            {"date":"2026-12-29","team1":"Bristol City","team2":"Stoke City","score":{"ft":[0,3]}},
+        ]
+        form = update_data.build_form(results, date(2027,1,1))
+        self.assertEqual("".join(re.findall(r">([VOF])</span>", form)), "FVOFV")
+
+
+    def test_all_22_upcoming_fixtures_are_rendered(self):
+        dates = [
+            "2027-01-01","2027-01-16","2027-01-22","2027-01-26","2027-01-30",
+            "2027-02-06","2027-02-13","2027-02-16","2027-02-20","2027-02-27",
+            "2027-03-03","2027-03-06","2027-03-13","2027-03-16","2027-03-20",
+            "2027-04-03","2027-04-06","2027-04-10","2027-04-17","2027-04-20",
+            "2027-04-24","2027-05-01",
+        ]
+        matches = []
+        for i, day in enumerate(dates):
+            if day == "2027-01-01":
+                home, away = "West Bromwich Albion", "Stoke City"
+            elif day == "2027-04-24":
+                home, away = "Stoke City", "Lincoln City"
+            elif day == "2027-05-01":
+                home, away = "Millwall", "Stoke City"
+            else:
+                home, away = "Stoke City", f"Opponent {i}"
+            matches.append({"date":day,"time":"15:00","team1":home,"team2":away})
+        left, right, count = update_data.build_fixtures(matches, date(2027,1,1))
+        rendered = left + right
+        self.assertEqual(count, 22)
+        self.assertEqual(rendered.count('class="fixture"'), 22)
+        self.assertIn("Lincoln City", rendered)
+        self.assertIn("Millwall", rendered)
+
+    def test_southampton_row_has_deduction_footnote_marker(self):
+        rows = [
+            {"rank":2,"name":"Stoke City","played":24,"win":14,"draw":3,"lose":7,"gf":36,"ga":27,"gd":9,"points":45},
+            {"rank":10,"name":"Southampton","played":24,"win":11,"draw":6,"lose":7,"gf":41,"ga":32,"gd":9,"points":35},
+        ]
+        table, _stoke, _count = update_data.build_table(rows)
+        self.assertIn("Southampton<sup>*</sup>", table)
+
 
 class VerifiedDecemberUpdateTests(unittest.TestCase):
     def test_verified_bristol_result_is_added_and_overrides_missing_score(self):
@@ -155,6 +202,19 @@ class VerifiedDecemberUpdateTests(unittest.TestCase):
         self.assertEqual(updated["goals_updated_through"],"29 dec 2026")
         self.assertIs(update_data.apply_verified_match_player_stats(updated), updated)
         self.assertEqual(updated["player_stats"]["Bosun Lawal"]["goals"],3)
+
+    def test_verified_bristol_clean_sheet_is_added_once(self):
+        stats = {
+            "clean_sheets":8,
+            "clean_sheets_updated_through":"21 dec 2026",
+            "player_stats":{"Viktor Johansson":{"clean_sheets":8}},
+        }
+        updated = update_data.apply_verified_match_player_stats(stats)
+        self.assertEqual(updated["clean_sheets"],9)
+        self.assertEqual(updated["player_stats"]["Viktor Johansson"]["clean_sheets"],9)
+        self.assertEqual(updated["clean_sheets_updated_through"],"29 dec 2026")
+        self.assertIs(update_data.apply_verified_match_player_stats(updated), updated)
+        self.assertEqual(updated["clean_sheets"],9)
 
 
 class SupplementalMatchDataTests(unittest.TestCase):
@@ -199,12 +259,15 @@ class SupplementalMatchDataTests(unittest.TestCase):
             {"date": "2027-01-26", "team1": "Stoke City FC", "team2": "Blackburn Rovers FC"},
         ]
         updated = update_data.apply_verified_fixture_updates(matches)
-        self.assertEqual([(m["date"], m["time"]) for m in updated], [
+        self.assertEqual([(m["date"], m["time"]) for m in updated[:4]], [
             ("2027-01-01", "15:00"), ("2027-01-16", "12:30"),
             ("2027-01-22", "20:00"), ("2027-01-26", "19:45"),
         ])
+        final = {(m["date"], m["team1"], m["team2"], m.get("time")) for m in updated[4:]}
+        self.assertIn(("2027-04-24", "Stoke City", "Lincoln City", "15:00"), final)
+        self.assertIn(("2027-05-01", "Millwall", "Stoke City", "12:30"), final)
         left, right, count = update_data.build_fixtures(updated, date(2026, 12, 30))
-        self.assertEqual(count, 4)
+        self.assertEqual(count, 6)
         self.assertIn("16:00 svensk tid", left)
         self.assertIn("13:30 svensk tid", left)
         self.assertIn("21:00 svensk tid", left)

@@ -144,6 +144,8 @@ VERIFIED_FIXTURE_UPDATES = {
     ("stoke city", "blackburn rovers"): ("2027-01-26", "19:45"),
     ("stoke city", "portsmouth"): ("2027-01-30", "15:00"),
     ("birmingham city", "stoke city"): ("2027-02-06", "15:00"),
+    ("stoke city", "lincoln city"): ("2027-04-24", "15:00"),
+    ("millwall", "stoke city"): ("2027-05-01", "12:30"),
 }
 
 
@@ -235,6 +237,17 @@ def apply_verified_match_player_stats(stats):
             current = players.setdefault(player, {})
             current["goals"] = current.get("goals", 0) + 1
         stats["goals_updated_through"] = "29 dec 2026"
+    clean_sheets_updated_through = stats.get("clean_sheets_updated_through", "21 dec 2026")
+    try:
+        clean_sheets_date = datetime.strptime(clean_sheets_updated_through, "%d %b %Y").date()
+    except ValueError:
+        clean_sheets_date = date.min
+    if stats.get("clean_sheets") is not None and clean_sheets_date < date(2026, 12, 29):
+        # Viktor Johansson startade och höll nollan i 3–0-segern mot Bristol City.
+        stats["clean_sheets"] = int(stats["clean_sheets"]) + 1
+        players.setdefault("Viktor Johansson", {})["clean_sheets"] = stats["clean_sheets"]
+        stats["clean_sheets_updated_through"] = "29 dec 2026"
+
     for player, value in STOKE_ASSISTS.items():
         players.setdefault(player, {})["assists"] = value
     stats["assists_players"] = sorted(
@@ -268,6 +281,14 @@ def apply_verified_fixture_updates(matches):
             match["date"], match["time"] = correction
             match["time_source"] = "Verifierat publicerat spelschema"
         updated.append(match)
+    # EFL:s officiella säsongslista bekräftar de två sista omgångarna.
+    # Lägg till dem om den öppna JSON-källan saknar någon av dem.
+    for fixture in (
+        {"date": "2027-04-24", "time": "15:00", "team1": "Stoke City", "team2": "Lincoln City"},
+        {"date": "2027-05-01", "time": "12:30", "team1": "Millwall", "team2": "Stoke City"},
+    ):
+        if not any(match.get("date") == fixture["date"] and fixture_pair(match) == fixture_pair(fixture) for match in updated):
+            updated.append(dict(fixture))
     return updated
 
 
@@ -496,6 +517,7 @@ def parse_season_statistics(goals_csv, table_csv):
         "assists": top_assists,
         "clean_sheets_player": clean_sheets_player,
         "clean_sheets": clean_sheets,
+        "clean_sheets_updated_through": "21 dec 2026" if clean_sheets is not None else "",
         "player_stats": player_stats,
         "goals_updated_through": goals_updated_through,
         "complete_goals": True,
@@ -533,7 +555,7 @@ def build_player_stats_script(stats):
             "complete_goals": stats.get("complete_goals", False),
             "goals_updated_through": stats.get("goals_updated_through", "—"),
             "assists_updated_through": "29 dec 2026",
-            "clean_sheets_updated_through": "21 dec 2026",
+            "clean_sheets_updated_through": stats.get("clean_sheets_updated_through", "—"),
         },
     }
     return "window.STOKE_PLAYER_STATS = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";"
@@ -545,7 +567,9 @@ def build_season_stats_source():
         'target="_blank" rel="noopener noreferrer">Matchday Nightly – öppen matchdatabas (CC BY 4.0)</a>. '
         'Assist och hållna nollor: <a href="' + STATS_URL +
         '" target="_blank" rel="noopener noreferrer">Matchday Nightly – Championship-statistik</a>. '
-        'Spelaruppgifter: <a href="https://www.footballsquads.co.uk/eng/2026-2027/flcham/stoke.htm" target="_blank" rel="noopener noreferrer">FootballSquads 2026/27</a>.'
+        'Spelaruppgifter: <a href="https://www.footballsquads.co.uk/eng/2026-2027/flcham/stoke.htm" target="_blank" rel="noopener noreferrer">FootballSquads 2026/27</a>. '
+        'Matchtillägg: Viktor Johansson startade och höll nollan mot Bristol City den 29 december 2026; '
+        '<a href="https://www.skysports.com/football/bristol-city-vs-stoke-city/teams/6374861515823063232" target="_blank" rel="noopener noreferrer">bekräftad startelva</a>.'
     )
 
 
@@ -660,7 +684,7 @@ def build_table(standings):
         gd = team["gd"]
         row = (
             f'<tr class="{"stoke" if is_stoke else ""}"><td class="pos">{rank}</td>'
-            f'<td class="club"><span class="badge {"stk" if is_stoke else ""}">{short_name(name)}</span>{clean_name(name)}</td>'
+            f'<td class="club"><span class="badge {"stk" if is_stoke else ""}">{short_name(name)}</span>{clean_name(name)}{"<sup>*</sup>" if clean_name(name).casefold() == "southampton" else ""}</td>'
             f'<td>{team["played"]}</td><td>{team["win"]}</td><td>{team["draw"]}</td><td>{team["lose"]}</td>'
             f'<td>{team["gf"]}</td><td>{team["ga"]}</td><td>{gd}</td><td><b>{team["points"]}</b></td></tr>'
         )
@@ -692,7 +716,7 @@ def build_fixtures(matches, today):
         upcoming.append(match)
     upcoming.sort(key=lambda m: (m["date"], m.get("time", "23:59")))
     left, right = [], []
-    for match in upcoming[:20]:
+    for match in upcoming:
         d = date.fromisoformat(match["date"])
         date_text = f"{d.day} {MONTHS[d.month - 1]} {d.year}"
         time_text = swedish_kickoff(match["date"], match.get("time", ""))
