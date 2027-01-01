@@ -272,6 +272,39 @@ class SupplementalMatchDataTests(unittest.TestCase):
         self.assertIn("13:30 svensk tid", left)
         self.assertIn("21:00 svensk tid", left)
 
+    def test_all_remaining_published_stoke_kickoffs_are_present_and_calendar_timed(self):
+        matches = [
+            {"date":"2027-02-13","team1":"Stoke City FC","team2":"Watford FC"},
+            {"date":"2027-02-17","team1":"Middlesbrough FC","team2":"Stoke City FC"},
+            {"date":"2027-02-20","team1":"Sheffield United FC","team2":"Stoke City FC"},
+            {"date":"2027-02-27","team1":"Stoke City FC","team2":"Bolton Wanderers FC"},
+            {"date":"2027-03-03","team1":"Stoke City FC","team2":"Southampton FC"},
+            {"date":"2027-03-06","team1":"Swansea City AFC","team2":"Stoke City FC"},
+            {"date":"2027-03-13","team1":"Stoke City FC","team2":"West Ham United FC"},
+            {"date":"2027-03-16","team1":"Queens Park Rangers FC","team2":"Stoke City FC"},
+            {"date":"2027-03-20","team1":"Wrexham AFC","team2":"Stoke City FC"},
+            {"date":"2027-04-03","team1":"Stoke City FC","team2":"Burnley FC"},
+            {"date":"2027-04-06","team1":"Stoke City FC","team2":"Cardiff City FC"},
+            {"date":"2027-04-10","team1":"Charlton Athletic FC","team2":"Stoke City FC"},
+            {"date":"2027-04-17","team1":"Stoke City FC","team2":"Wolverhampton Wanderers FC"},
+            {"date":"2027-04-20","team1":"Norwich City FC","team2":"Stoke City FC"},
+            {"date":"2027-04-24","team1":"Stoke City FC","team2":"Lincoln City FC"},
+            {"date":"2027-05-01","team1":"Millwall FC","team2":"Stoke City FC"},
+        ]
+        updated = update_data.apply_verified_fixture_updates(matches)
+        self.assertEqual(updated[1]["date"], "2027-02-16")
+        self.assertTrue(all(match.get("time") for match in updated))
+        self.assertEqual([match["time"] for match in updated], [
+            "15:00","19:45","12:30","15:00","19:45","15:00","15:00","19:45",
+            "15:00","15:00","19:45","15:00","15:00","19:45","15:00","12:30",
+        ])
+        left, right, count = update_data.build_fixtures(updated, date(2027, 1, 1))
+        html = left + right
+        self.assertEqual(count, 16)
+        self.assertNotIn("Tid ej bekräftad", html)
+        self.assertIn("20:45 svensk tid", html)
+        self.assertIn("21:00 svensk tid", html)
+
     def test_match_supplement_script_contains_confirmed_times_and_scores(self):
         matches = [
             {"date": "2026-12-26", "team1": "Stoke City", "team2": "Wrexham",
