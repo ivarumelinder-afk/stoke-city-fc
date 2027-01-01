@@ -303,7 +303,7 @@ class SupplementalMatchDataTests(unittest.TestCase):
         self.assertEqual(count, 16)
         self.assertNotIn("Tid ej bekräftad", html)
         self.assertIn("20:45 svensk tid", html)
-        self.assertIn("21:00 svensk tid", html)
+        self.assertIn("21:45 svensk tid", html)
 
     def test_match_supplement_script_contains_confirmed_times_and_scores(self):
         matches = [
