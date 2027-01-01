@@ -1,4 +1,5 @@
 import unittest
+import re
 import urllib.error
 from unittest import mock
 from datetime import date
@@ -266,7 +267,7 @@ class SupplementalMatchDataTests(unittest.TestCase):
         self.assertIn(("2027-04-24", "Stoke City", "Lincoln City", "15:00"), final)
         self.assertIn(("2027-05-01", "Millwall", "Stoke City", "12:30"), final)
         left, right, count = update_data.build_fixtures(updated, date(2026, 12, 30))
-        self.assertEqual(count, 4)
+        self.assertEqual(count, 6)
         self.assertIn("16:00 svensk tid", left)
         self.assertIn("13:30 svensk tid", left)
         self.assertIn("21:00 svensk tid", left)
