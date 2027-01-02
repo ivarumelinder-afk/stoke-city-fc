@@ -24,6 +24,12 @@ class MobileResponsiveStylesTests(unittest.TestCase):
         self.assertIn("@media(max-width:700px)", self.css)
         self.assertIn("@media(max-width:420px)", self.css)
 
+    def test_mobile_hero_stacks_content_and_hides_decorative_siblings(self):
+        self.assertIn("flex-direction:column", self.css)
+        self.assertIn(".hero>div:not(.hero-content)", self.css)
+        self.assertIn(".hero-watermark,.hero-index{display:none!important}", self.css)
+        self.assertIn(".hero .hero-actions .btn", self.css)
+
     def test_tables_keep_local_horizontal_scrolling(self):
         self.assertIn(".table-scroll", self.css)
         self.assertIn("overflow-x:auto", self.css)
