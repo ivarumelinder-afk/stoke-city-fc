@@ -153,3 +153,102 @@ button,a{ -webkit-tap-highlight-color:transparent }
   html{scroll-behavior:auto}
   *,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+
+/* Mobile hero correction: the desktop hero is a three-column flex row.
+   Only .hero-content is a glass panel; decorative siblings must not inherit
+   the generic .hero>div panel styling from the desktop theme. */
+@media(max-width:700px){
+  .hero{
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    justify-content:center;
+    gap:0;
+    width:100%;
+    min-height:0;
+    padding:34px 14px 38px;
+    background-position:58% center;
+  }
+  .hero .hero-content{
+    display:block;
+    flex:0 0 auto;
+    width:100%;
+    min-width:0;
+    max-width:none;
+    margin:0;
+    padding:24px 19px;
+    border:1px solid rgba(230,239,255,.2);
+    border-radius:22px;
+    background:
+      radial-gradient(ellipse at 4% 0%,rgba(255,255,255,.13),transparent 48%),
+      linear-gradient(135deg,rgba(23,36,55,.88),rgba(9,17,29,.78));
+    box-shadow:0 22px 58px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.18);
+    overflow:hidden;
+  }
+  .hero>div:not(.hero-content){
+    width:auto;
+    max-width:none;
+    min-width:0;
+    margin:0;
+    padding:0;
+    border:0;
+    border-radius:0;
+    background:none;
+    box-shadow:none;
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+    overflow:visible;
+  }
+  .hero-watermark,.hero-index{display:none!important}
+  .hero h1{
+    max-width:100%;
+    margin:16px 0;
+    font-size:clamp(39px,11.5vw,58px);
+    line-height:.98;
+    letter-spacing:-1.8px;
+    overflow-wrap:normal;
+    word-break:normal;
+  }
+  .hero p{
+    max-width:100%;
+    margin:0;
+    font-size:15px;
+    line-height:1.65;
+  }
+  .hero-actions{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:10px;
+    width:100%;
+    margin-top:20px;
+  }
+  .hero .hero-actions .btn{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    min-width:0;
+    min-height:48px;
+    margin:0;
+    padding:13px 12px;
+    text-align:center;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    font-size:10px;
+    line-height:1.35;
+  }
+  .hero-footnote{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px 9px;
+    margin-top:18px;
+    font-size:8px;
+    line-height:1.5;
+    letter-spacing:1px;
+  }
+}
+@media(max-width:380px){
+  .hero{padding-inline:10px}
+  .hero .hero-content{padding:21px 15px}
+  .hero h1{font-size:clamp(36px,11vw,46px);letter-spacing:-1.4px}
+}
