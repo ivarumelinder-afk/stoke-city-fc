@@ -160,8 +160,8 @@ function assertState(condition, message) {
     assert.ok(ics.includes("BEGIN:VCALENDAR") && ics.includes("END:VCALENDAR"),
       "ICS-exporten ska innehålla en komplett kalender.");
     assert.ok(ics.includes("TZID=Europe/Stockholm"), "Kalendern ska använda svensk tidszon.");
-    assert.ok(ics.includes("West Bromwich Albion") && ics.includes("Stoke City"),
-      "Kalendern ska innehålla matcherna från spelschemat.");
+    assert.ok(ics.includes("Derby County") && ics.includes("Stoke City"),
+      "Kalendern ska innehålla en kommande match från spelschemat.");
 
     // Mobil layout: tabellen får scrolla internt, inte hela sidan.
     await page.setViewportSize({ width: 390, height: 844 });
