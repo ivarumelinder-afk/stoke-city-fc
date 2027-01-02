@@ -60,7 +60,7 @@ jobs:
           from pathlib import Path
           import re
           html = Path("index.html").read_text(encoding="utf-8")
-          for asset in ("supporter.css", "supporter.js", "matchcenter.js", "lineup.css", "lineup.js", "extras.css", "extras.js"):
+          for asset in ("supporter.css", "mobile.css", "supporter.js", "matchcenter.js", "lineup.css", "lineup.js", "extras.css", "extras.js"):
               assert asset in html, f"Saknad koppling: {asset}"
           for name in ("TABLE", "FIXTURES-LEFT", "FIXTURES-RIGHT", "RESULT", "FORM", "SEASON-STATS", "SEASON-STATS-SOURCE", "PLAYER-STATS", "MATCH-SUPPLEMENT"):
               assert f"<!-- AUTO:{name}:START -->" in html, f"Saknar startmarkör: {name}"
