@@ -124,6 +124,7 @@ button,a{ -webkit-tap-highlight-color:transparent }
   .stoke-welcome-inner{padding:28px 18px}
   footer{padding:28px 16px}
 }
+@media(min-width:621px){.menu{display:none!important}}
 @media(max-width:420px){
   .site-ribbon .ribbon-location{display:none}
   .brand{font-size:16px}
